@@ -1,0 +1,27 @@
+{
+  "name": "@platform/provisioning",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Builds and executes tenant workspace provisioning plans (SharePoint via Microsoft Graph) from configuration.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "development": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@platform/core": "workspace:*"
+  }
+}

@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Generic terms check
+        # Business names and prefixes live in a repository secret, never in the code.
+        env:
+          GENERIC_TERMS_EXTRA: ${{ secrets.GENERIC_TERMS_EXTRA }}
+        run: pnpm run lint
+      - run: pnpm run test:tools
+      - run: pnpm run typecheck
+      - run: pnpm run build
+      - run: pnpm run test

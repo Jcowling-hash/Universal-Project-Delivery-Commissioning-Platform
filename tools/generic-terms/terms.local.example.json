@@ -1,0 +1,4 @@
+{
+  "$comment": "Copy to terms.local.json (gitignored) and list business names, tag prefixes and other private terms. CI reads the same list from the GENERIC_TERMS_EXTRA secret (comma-separated).",
+  "terms": ["example business name", "exb"]
+}

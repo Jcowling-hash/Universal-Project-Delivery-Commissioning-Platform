@@ -1,0 +1,12 @@
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+# Business-specific denylist additions. Never commit.
+tools/generic-terms/terms.local.json
+# Business configuration packs and reference documents stay out of this repo.
+config-packs/private/
+reference/

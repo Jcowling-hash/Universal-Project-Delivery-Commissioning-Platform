@@ -1,0 +1,19 @@
+{
+  "$comment": "Industry, discipline and equipment terms that must not appear in core code, schemas, APIs or default templates. These belong in business configuration packs. Business names and prefixes go in terms.local.json (gitignored) or the GENERIC_TERMS_EXTRA environment variable, never here.",
+  "scope": ["packages", "apps"],
+  "ignoreDirs": ["node_modules", "dist", "coverage", ".turbo"],
+  "extensions": [".ts", ".tsx", ".js", ".mjs", ".cjs", ".json", ".yaml", ".yml", ".sql", ".md", ".html", ".css"],
+  "terms": [
+    "hvac", "mechanical", "electrical", "plumbing", "hydraulic", "hydraulics",
+    "fire protection", "fire sprinkler", "sprinkler", "refrigeration", "refrigerant",
+    "chiller", "boiler", "cooling tower", "air handling unit", "ahu", "fan coil", "fcu",
+    "vav", "ductwork", "damper", "thermostat", "heat exchanger", "heat pump",
+    "switchboard", "switchgear", "distribution board", "circuit breaker", "busbar",
+    "cabling", "conduit", "luminaire", "generator set", "genset", "ups",
+    "bms", "bmcs", "scada", "plc",
+    "substation", "turbine", "wellhead", "pipework", "pressure vessel",
+    "scaffold", "scaffolding", "crane", "excavation", "formwork", "rebar",
+    "cleanroom", "pharmaceutical", "mining", "oil and gas", "telecommunications",
+    "solar panel", "photovoltaic", "wind farm"
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.platform.local/config/v1/naming-scheme.schema.json",
+  "title": "NamingScheme definition",
+  "description": "A naming convention written in the token grammar, e.g. \"{project.code}-{type.code}-{seq:3}\".",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["key", "label", "template"],
+  "properties": {
+    "key": { "$ref": "common.schema.json#/$defs/key" },
+    "label": { "$ref": "common.schema.json#/$defs/label" },
+    "description": { "$ref": "common.schema.json#/$defs/description" },
+    "template": { "type": "string", "minLength": 1, "maxLength": 512 },
+    "tokens": {
+      "type": "object",
+      "description": "Per-token constraints keyed by token path.",
+      "propertyNames": { "$ref": "common.schema.json#/$defs/path" },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "pattern": { "type": "string", "description": "Regular expression the rendered token value must match (anchored)." },
+          "required": { "type": "boolean", "default": true }
+        }
+      }
+    },
+    "sequence": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "scope": {
+          "type": "array", "uniqueItems": true, "items": { "$ref": "common.schema.json#/$defs/path" },
+          "description": "Token paths whose rendered values partition the counter. Defaults to every non-sequence token."
+        },
+        "start": { "type": "integer", "minimum": 0, "default": 1 }
+      }
+    },
+    "maxLength": { "type": "integer", "minimum": 1, "maximum": 512 }
+  }
+}

@@ -1,0 +1,92 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.platform.local/config/v1/common.schema.json",
+  "title": "Shared definitions for configuration packs",
+  "$defs": {
+    "key": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(?:[-_][a-z0-9]+)*$",
+      "maxLength": 64,
+      "description": "Stable machine identifier, unique within its kind in a pack."
+    },
+    "label": { "type": "string", "minLength": 1, "maxLength": 200 },
+    "description": { "type": "string", "maxLength": 4000 },
+    "code": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9]+$",
+      "maxLength": 32,
+      "description": "Short code usable as a naming token value."
+    },
+    "path": {
+      "type": "string",
+      "pattern": "^[A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z_][A-Za-z0-9_]*)*$",
+      "description": "Dotted path into a runtime context object."
+    },
+    "entityClass": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "description": "Platform module binding key (for example a module's entity class). Not an enum: modules may register new classes."
+    },
+    "option": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "label"],
+      "properties": {
+        "value": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "label": { "$ref": "#/$defs/label" },
+        "deprecated": { "type": "boolean" }
+      }
+    },
+    "attributeDefinition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key", "label", "dataType"],
+      "properties": {
+        "key": { "$ref": "#/$defs/key" },
+        "label": { "$ref": "#/$defs/label" },
+        "description": { "$ref": "#/$defs/description" },
+        "dataType": {
+          "enum": ["text", "integer", "decimal", "boolean", "date", "datetime", "option", "reference", "quantity", "json"]
+        },
+        "isRequired": { "type": "boolean", "default": false },
+        "isMulti": { "type": "boolean", "default": false },
+        "optionSet": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/option" } },
+        "referenceTo": { "$ref": "#/$defs/entityClass", "description": "Entity class a reference attribute points at." },
+        "units": {
+          "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1, "maxLength": 32 },
+          "description": "Allowed units for a quantity attribute. When omitted any unit (or none) is accepted."
+        },
+        "validation": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "min": { "type": "number" },
+            "max": { "type": "number" },
+            "minLength": { "type": "integer", "minimum": 0 },
+            "maxLength": { "type": "integer", "minimum": 1 },
+            "pattern": { "type": "string" }
+          }
+        },
+        "default": {}
+      },
+      "allOf": [
+        { "if": { "properties": { "dataType": { "const": "option" } } }, "then": { "required": ["optionSet"] } },
+        { "if": { "properties": { "dataType": { "const": "reference" } } }, "then": { "required": ["referenceTo"] } }
+      ]
+    },
+    "attributeList": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/attributeDefinition" }
+    },
+    "condition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "op"],
+      "properties": {
+        "path": { "$ref": "#/$defs/path" },
+        "op": { "enum": ["exists", "notExists", "equals", "notEquals", "in", "notIn", "gt", "gte", "lt", "lte", "contains"] },
+        "value": {}
+      }
+    }
+  }
+}

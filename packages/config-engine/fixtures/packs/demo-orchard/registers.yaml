@@ -1,0 +1,38 @@
+kind: Register
+definitions:
+  - key: row-register
+    label: Tree row register
+    entityClass: asset
+    entityTypes: [tree-row]
+    columns:
+      - { key: tag, label: Tag, source: name }
+      - { key: cultivar, label: Cultivar, source: attributes.cultivar, dataType: option }
+      - { key: trees, label: Trees, source: attributes.tree_count, dataType: integer }
+      - { key: state, label: Status, source: state }
+    sort:
+      - { column: tag }
+
+  - key: hive-register
+    label: Hive register
+    entityClass: asset
+    entityTypes: [beehive]
+    filter:
+      - { path: state, op: notEquals, value: removed }
+    columns:
+      - { key: tag, label: Tag, source: name }
+      - { key: strength, label: Colony strength, source: attributes.colony_strength }
+      - { key: state, label: Status, source: state }
+    sort:
+      - { column: tag }
+
+  - key: inspection-register
+    label: Inspection register
+    entityClass: inspection
+    columns:
+      - { key: ref, label: Reference, source: name }
+      - { key: template, label: Template, source: attributes.template }
+      - { key: outcome, label: Outcome, source: outcome }
+      - { key: state, label: Status, source: state }
+    sort:
+      - { column: ref, direction: desc }
+    groupBy: outcome

@@ -1,0 +1,24 @@
+kind: DocumentStructure
+definitions:
+  - key: orchard-docs
+    label: Orchard project documents
+    nodes:
+      - key: plans
+        label: Plans
+        type: library
+        metadata:
+          - key: revision
+            label: Revision
+            dataType: text
+            validation: { maxLength: 4 }
+        children:
+          - { key: layout, label: Block layout, type: folder }
+          - { key: irrigation, label: Irrigation, type: folder }
+      - key: inspection-records
+        label: "{project.ref} Inspection records"
+        type: library
+        children:
+          - { key: planting, label: Planting, type: folder }
+          - { key: hives, label: Hives, type: folder }
+      - { key: handover, label: Handover, type: library }
+      - { key: issues, label: Issues, type: list }

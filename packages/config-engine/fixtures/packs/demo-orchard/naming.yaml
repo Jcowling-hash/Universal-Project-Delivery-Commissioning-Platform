@@ -1,0 +1,42 @@
+kind: NamingScheme
+definitions:
+  - key: project-ref
+    label: Project reference
+    template: "{client.code|upper}-{type.code}{seq:3}"
+    tokens:
+      client.code: { pattern: "[A-Z]{2,5}" }
+      type.code: { pattern: "[A-Z]{2}" }
+    sequence: { scope: [client.code] }
+    maxLength: 16
+
+  - key: block-ref
+    label: Block reference
+    template: "{project.ref}-{type.code}{seq:2}"
+    tokens:
+      project.ref: { pattern: "[A-Z]{2,5}-[A-Z]{2}\\d{3}" }
+      type.code: { pattern: "[A-Z]{2,3}" }
+
+  - key: item-tag
+    label: Item tag
+    description: "Example: FHO-OE001-PLT-ROW-0001"
+    template: "{project.ref}-{area.code}-{type.code}-{seq:4}"
+    tokens:
+      project.ref: { pattern: "[A-Z]{2,5}-[A-Z]{2}\\d{3}" }
+      area.code: { pattern: "[A-Z]{3}" }
+      type.code: { pattern: "[A-Z]{2,3}" }
+    sequence: { scope: [project.ref, type.code] }
+    maxLength: 40
+
+  - key: inspection-ref
+    label: Inspection reference
+    template: "{target.ref}/{type.code}{seq:2}"
+    tokens:
+      target.ref: { pattern: "[A-Z0-9-]+" }
+      type.code: { pattern: "[A-Z]{3}" }
+
+  - key: document-number
+    label: Document number
+    template: "{project.ref}-{doc.kind|upper|truncate(4)}-{seq:3}"
+    tokens:
+      project.ref: { pattern: "[A-Z]{2,5}-[A-Z]{2}\\d{3}" }
+      doc.kind: { pattern: "[A-Z]{1,4}" }

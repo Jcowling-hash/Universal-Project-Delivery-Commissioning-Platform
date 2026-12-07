@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.platform.local/config/v1/document.schema.json",
+  "title": "Configuration document envelope",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["kind", "definitions"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "kind": { "enum": ["EntityType", "Taxonomy", "NamingScheme", "Workflow", "InspectionTemplate", "Register", "DocumentStructure"] },
+    "definitions": { "type": "array", "items": { "type": "object" } }
+  }
+}

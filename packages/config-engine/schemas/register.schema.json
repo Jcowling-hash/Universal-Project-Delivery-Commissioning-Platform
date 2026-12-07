@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.platform.local/config/v1/register.schema.json",
+  "title": "Register definition",
+  "description": "A tabular view over records of one entity class: filter, columns, sort and grouping.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["key", "label", "entityClass", "columns"],
+  "properties": {
+    "key": { "$ref": "common.schema.json#/$defs/key" },
+    "label": { "$ref": "common.schema.json#/$defs/label" },
+    "description": { "$ref": "common.schema.json#/$defs/description" },
+    "entityClass": { "$ref": "common.schema.json#/$defs/entityClass" },
+    "entityTypes": {
+      "type": "array", "uniqueItems": true, "items": { "$ref": "common.schema.json#/$defs/key" },
+      "description": "Restrict to these EntityType keys (and their descendants)."
+    },
+    "filter": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/condition" }, "description": "All conditions must hold." },
+    "columns": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["key", "label", "source"],
+        "properties": {
+          "key": { "$ref": "common.schema.json#/$defs/key" },
+          "label": { "$ref": "common.schema.json#/$defs/label" },
+          "source": { "$ref": "common.schema.json#/$defs/path" },
+          "dataType": { "enum": ["text", "integer", "decimal", "boolean", "date", "datetime", "option", "reference", "quantity", "json"] },
+          "width": { "type": "integer", "minimum": 1 }
+        }
+      }
+    },
+    "sort": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["column"],
+        "properties": {
+          "column": { "$ref": "common.schema.json#/$defs/key" },
+          "direction": { "enum": ["asc", "desc"], "default": "asc" }
+        }
+      }
+    },
+    "groupBy": { "$ref": "common.schema.json#/$defs/key" }
+  }
+}

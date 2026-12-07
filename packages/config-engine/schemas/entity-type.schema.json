@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.platform.local/config/v1/entity-type.schema.json",
+  "title": "EntityType definition",
+  "description": "A configurable type of record (for example a project type or an asset class), bound to a platform module through entityClass. Supports single inheritance.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["key", "label", "entityClass"],
+  "properties": {
+    "key": { "$ref": "common.schema.json#/$defs/key" },
+    "label": { "$ref": "common.schema.json#/$defs/label" },
+    "description": { "$ref": "common.schema.json#/$defs/description" },
+    "entityClass": { "$ref": "common.schema.json#/$defs/entityClass" },
+    "code": { "$ref": "common.schema.json#/$defs/code" },
+    "parent": { "$ref": "common.schema.json#/$defs/key", "description": "Key of the parent EntityType. Must share the same entityClass." },
+    "abstract": { "type": "boolean", "default": false, "description": "Abstract types exist only to be inherited from." },
+    "classifications": {
+      "type": "object",
+      "description": "Fixed taxonomy terms for this type: taxonomy key to term key.",
+      "propertyNames": { "$ref": "common.schema.json#/$defs/key" },
+      "additionalProperties": { "$ref": "common.schema.json#/$defs/key" }
+    },
+    "taxonomies": {
+      "type": "object",
+      "description": "Taxonomy terms enabled within records of this type: taxonomy key to term keys, or \"*\" for all terms.",
+      "propertyNames": { "$ref": "common.schema.json#/$defs/key" },
+      "additionalProperties": {
+        "oneOf": [
+          { "const": "*" },
+          { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "common.schema.json#/$defs/key" } }
+        ]
+      }
+    },
+    "attributes": { "$ref": "common.schema.json#/$defs/attributeList" },
+    "naming": { "$ref": "common.schema.json#/$defs/key", "description": "NamingScheme key used to name records of this type." },
+    "workflow": { "$ref": "common.schema.json#/$defs/key", "description": "Workflow key governing the lifecycle of records of this type." },
+    "inspections": { "type": "array", "uniqueItems": true, "items": { "$ref": "common.schema.json#/$defs/key" } },
+    "allowedChildren": {
+      "type": "array", "uniqueItems": true, "items": { "$ref": "common.schema.json#/$defs/key" },
+      "description": "EntityType keys that may be created inside a record of this type."
+    },
+    "registers": { "type": "array", "uniqueItems": true, "items": { "$ref": "common.schema.json#/$defs/key" } },
+    "documentStructure": { "$ref": "common.schema.json#/$defs/key" },
+    "phases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["key", "label"],
+        "properties": {
+          "key": { "$ref": "common.schema.json#/$defs/key" },
+          "label": { "$ref": "common.schema.json#/$defs/label" },
+          "description": { "$ref": "common.schema.json#/$defs/description" }
+        }
+      }
+    }
+  }
+}

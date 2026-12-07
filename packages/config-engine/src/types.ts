@@ -1,0 +1,249 @@
+/**
+ * Type definitions mirroring the JSON Schemas in ../schemas.
+ * The schemas are the source of truth; keep these in step with them.
+ */
+
+export type Key = string;
+export type Path = string;
+
+export const DEFINITION_KINDS = [
+  'EntityType',
+  'Taxonomy',
+  'NamingScheme',
+  'Workflow',
+  'InspectionTemplate',
+  'Register',
+  'DocumentStructure',
+] as const;
+export type DefinitionKind = (typeof DEFINITION_KINDS)[number];
+
+export interface PackManifest {
+  id: string;
+  version: string;
+  name: string;
+  description?: string;
+  /** Semver range of engine versions the pack supports. */
+  engine: string;
+  /** Document files relative to the manifest. */
+  documents: string[];
+  metadata?: Record<string, unknown>;
+}
+
+export interface ConfigDocument {
+  kind: DefinitionKind;
+  definitions: unknown[];
+}
+
+export type AttributeDataType =
+  | 'text'
+  | 'integer'
+  | 'decimal'
+  | 'boolean'
+  | 'date'
+  | 'datetime'
+  | 'option'
+  | 'reference'
+  | 'quantity'
+  | 'json';
+
+export interface OptionDef {
+  value: string;
+  label: string;
+  deprecated?: boolean;
+}
+
+export interface AttributeDefinition {
+  key: Key;
+  label: string;
+  description?: string;
+  dataType: AttributeDataType;
+  isRequired?: boolean;
+  isMulti?: boolean;
+  optionSet?: OptionDef[];
+  referenceTo?: string;
+  units?: string[];
+  validation?: {
+    min?: number;
+    max?: number;
+    minLength?: number;
+    maxLength?: number;
+    pattern?: string;
+  };
+  default?: unknown;
+}
+
+export type ConditionOp =
+  | 'exists'
+  | 'notExists'
+  | 'equals'
+  | 'notEquals'
+  | 'in'
+  | 'notIn'
+  | 'gt'
+  | 'gte'
+  | 'lt'
+  | 'lte'
+  | 'contains';
+
+export interface Condition {
+  path: Path;
+  op: ConditionOp;
+  value?: unknown;
+}
+
+export interface EntityTypeDef {
+  key: Key;
+  label: string;
+  description?: string;
+  entityClass: string;
+  code?: string;
+  parent?: Key;
+  abstract?: boolean;
+  classifications?: Record<Key, Key>;
+  taxonomies?: Record<Key, '*' | Key[]>;
+  attributes?: AttributeDefinition[];
+  naming?: Key;
+  workflow?: Key;
+  inspections?: Key[];
+  allowedChildren?: Key[];
+  registers?: Key[];
+  documentStructure?: Key;
+  phases?: { key: Key; label: string; description?: string }[];
+}
+
+export interface TaxonomyTerm {
+  key: Key;
+  label: string;
+  code?: string;
+  description?: string;
+  deprecated?: boolean;
+  children?: TaxonomyTerm[];
+}
+
+export interface TaxonomyDef {
+  key: Key;
+  label: string;
+  description?: string;
+  terms: TaxonomyTerm[];
+}
+
+export interface NamingSchemeDef {
+  key: Key;
+  label: string;
+  description?: string;
+  template: string;
+  tokens?: Record<Path, { pattern?: string; required?: boolean }>;
+  sequence?: { scope?: Path[]; start?: number };
+  maxLength?: number;
+}
+
+export type StateCategory = 'not_started' | 'in_progress' | 'on_hold' | 'complete' | 'cancelled';
+
+export interface WorkflowStateDef {
+  key: Key;
+  label: string;
+  description?: string;
+  category: StateCategory;
+  terminal?: boolean;
+}
+
+export type GuardDef =
+  | { type: 'role'; anyOf: string[]; message?: string }
+  | { type: 'condition'; condition: Condition; message?: string };
+
+export interface WorkflowTransitionDef {
+  key: Key;
+  label: string;
+  from: '*' | Key[];
+  to: Key;
+  requiresComment?: boolean;
+  guards?: GuardDef[];
+}
+
+export interface WorkflowDef {
+  key: Key;
+  label: string;
+  description?: string;
+  initialState: Key;
+  states: WorkflowStateDef[];
+  transitions: WorkflowTransitionDef[];
+}
+
+export type InspectionResponseType =
+  | 'pass_fail'
+  | 'yes_no'
+  | 'number'
+  | 'text'
+  | 'choice'
+  | 'date'
+  | 'photo'
+  | 'signature';
+
+export interface InspectionItemDef {
+  key: Key;
+  prompt: string;
+  guidance?: string;
+  required?: boolean;
+  response: {
+    type: InspectionResponseType;
+    expected?: boolean | string[];
+    optionSet?: OptionDef[];
+    unit?: string;
+    min?: number;
+    max?: number;
+  };
+}
+
+export interface InspectionTemplateDef {
+  key: Key;
+  label: string;
+  description?: string;
+  workflow?: Key;
+  sections: { key: Key; label: string; items: InspectionItemDef[] }[];
+}
+
+export interface RegisterColumnDef {
+  key: Key;
+  label: string;
+  source: Path;
+  dataType?: AttributeDataType;
+  width?: number;
+}
+
+export interface RegisterDef {
+  key: Key;
+  label: string;
+  description?: string;
+  entityClass: string;
+  entityTypes?: Key[];
+  filter?: Condition[];
+  columns: RegisterColumnDef[];
+  sort?: { column: Key; direction?: 'asc' | 'desc' }[];
+  groupBy?: Key;
+}
+
+export interface DocumentNodeDef {
+  key: Key;
+  label: string;
+  type: 'library' | 'folder' | 'list';
+  description?: string;
+  metadata?: AttributeDefinition[];
+  children?: DocumentNodeDef[];
+}
+
+export interface DocumentStructureDef {
+  key: Key;
+  label: string;
+  description?: string;
+  nodes: DocumentNodeDef[];
+}
+
+export interface DefinitionByKind {
+  EntityType: EntityTypeDef;
+  Taxonomy: TaxonomyDef;
+  NamingScheme: NamingSchemeDef;
+  Workflow: WorkflowDef;
+  InspectionTemplate: InspectionTemplateDef;
+  Register: RegisterDef;
+  DocumentStructure: DocumentStructureDef;
+}

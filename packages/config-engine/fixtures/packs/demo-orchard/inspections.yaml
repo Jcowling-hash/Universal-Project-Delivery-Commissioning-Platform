@@ -1,0 +1,62 @@
+kind: InspectionTemplate
+definitions:
+  - key: row-planting
+    label: Row planting check
+    workflow: inspection-lifecycle
+    sections:
+      - key: planting
+        label: Planting
+        items:
+          - key: trees_planted
+            prompt: Trees planted in the row
+            response: { type: number, min: 1 }
+          - key: graft_union_height
+            prompt: Graft union height above soil
+            guidance: Measure on five trees and record the lowest.
+            response: { type: number, unit: cm, min: 5, max: 15 }
+          - key: stakes_secure
+            prompt: Stakes and ties secure
+            response: { type: pass_fail }
+      - key: watering
+        label: Watering
+        items:
+          - key: emitter_each_tree
+            prompt: An emitter sits at every tree
+            response: { type: yes_no, expected: true }
+          - key: row_photo
+            prompt: Photo of the full row
+            required: false
+            response: { type: photo }
+
+  - key: hive-health
+    label: Hive health check
+    workflow: inspection-lifecycle
+    sections:
+      - key: colony
+        label: Colony
+        items:
+          - key: brood_pattern
+            prompt: Brood pattern
+            response:
+              type: choice
+              optionSet:
+                - { value: solid, label: Solid }
+                - { value: patchy, label: Patchy }
+                - { value: poor, label: Poor }
+              expected: [solid, patchy]
+          - key: queen_seen
+            prompt: Queen or fresh eggs seen
+            response: { type: yes_no, expected: true }
+          - key: frames_covered
+            prompt: Frames covered with bees
+            response: { type: number, min: 6 }
+      - key: sign-off
+        label: Sign-off
+        items:
+          - key: notes
+            prompt: Notes
+            required: false
+            response: { type: text }
+          - key: inspector_signature
+            prompt: Inspector signature
+            response: { type: signature }

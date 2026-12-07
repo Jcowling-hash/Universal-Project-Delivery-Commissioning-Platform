@@ -56,10 +56,10 @@ Projects and entities store attributes in a `jsonb` object. A trigger validates 
 | `decimal` | number | `min`, `max` |
 | `boolean` | true / false | |
 | `date` | `"YYYY-MM-DD"` | |
-| `datetime` | ISO 8601 string with time | |
+| `datetime` | ISO 8601 string with time and offset (`Z` or `±hh:mm`) | |
 | `option` | string, an active `option_item.value` of the set | |
 | `reference` | uuid string of a visible entity of the referenced type or a subtype | |
-| `quantity` | `{"value": number, "unit": "text"}` (unit optional) | `min`, `max` on value |
+| `quantity` | `{"value": number, "unit": "text"}` (unit optional) | `min`, `max` on value; `units` (allowed unit list) |
 | `json` | anything | |
 
 `is_multi` attributes are JSON arrays; each element is validated. `null`, a missing key, and an empty list all count as not set, which fails `is_required`. Unknown keys are rejected.

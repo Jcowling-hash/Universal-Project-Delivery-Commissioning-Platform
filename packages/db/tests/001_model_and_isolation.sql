@@ -83,7 +83,7 @@ INSERT INTO core.attribute_definition (tenant_id, entity_type_id, key, label, da
   ('aa000000-0000-0000-0000-000000000000', 'aa000000-0000-0000-0000-000000000012', 'count', 'Count', 'integer', false, false, NULL, NULL, '{"min": 0, "max": 100}'),
   -- own
   ('aa000000-0000-0000-0000-000000000000', 'aa000000-0000-0000-0000-000000000013', 'size', 'Size', 'option', false, false, 'aa000000-0000-0000-0000-0000000000e1', NULL, '{}'),
-  ('aa000000-0000-0000-0000-000000000000', 'aa000000-0000-0000-0000-000000000013', 'rating', 'Rating', 'quantity', false, false, NULL, NULL, '{"min": 0}'),
+  ('aa000000-0000-0000-0000-000000000000', 'aa000000-0000-0000-0000-000000000013', 'rating', 'Rating', 'quantity', false, false, NULL, NULL, '{"min": 0, "units": ["u", "v"]}'),
   ('aa000000-0000-0000-0000-000000000000', 'aa000000-0000-0000-0000-000000000013', 'tags', 'Tags', 'text', false, true, NULL, NULL, '{}'),
   ('aa000000-0000-0000-0000-000000000000', 'aa000000-0000-0000-0000-000000000016', 'subject', 'Subject', 'reference', true, false, NULL, 'aa000000-0000-0000-0000-000000000012', '{}'),
   ('aa000000-0000-0000-0000-000000000000', 'aa000000-0000-0000-0000-000000000016', 'passed', 'Passed', 'boolean', false, false, NULL, NULL, '{}'),
@@ -180,6 +180,8 @@ SELECT test.expect_error(:'ent' || $$'aa000000-0000-0000-0000-000000000013', 'X'
 SELECT test.expect_error(:'ent' || $$'aa000000-0000-0000-0000-000000000013', 'X', 'x', '{"serial": "A1", "count": 101}')$$, '%must be <= 100%');
 SELECT test.expect_error(:'ent' || $$'aa000000-0000-0000-0000-000000000013', 'X', 'x', '{"serial": "A1", "size": "medium"}')$$, '%not an allowed option%');
 SELECT test.expect_error(:'ent' || $$'aa000000-0000-0000-0000-000000000013', 'X', 'x', '{"serial": "A1", "rating": 5}')$$, '%expected {"value"%');
+SELECT test.expect_error(:'ent' || $$'aa000000-0000-0000-0000-000000000013', 'X', 'x', '{"serial": "A1", "rating": {"value": 1, "unit": "w"}}')$$, '%unit "w" is not allowed%');
+SELECT test.expect_error(:'ent' || $$'aa000000-0000-0000-0000-000000000016', 'X', 'x', '{"subject": "aa000000-0000-0000-0000-000000000071", "performed_at": "2026-03-01T10:00:00"}')$$, '%time zone offset%');
 SELECT test.expect_error(:'ent' || $$'aa000000-0000-0000-0000-000000000013', 'X', 'x', '{"serial": "A1", "tags": "one"}')$$, '%expected a list%');
 SELECT test.expect_error(:'ent' || $$'aa000000-0000-0000-0000-000000000013', 'X', 'x', '{"serial": "A1", "tags": ["ok", 2]}')$$, '%expected text%');
 

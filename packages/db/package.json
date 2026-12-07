@@ -1,0 +1,12 @@
+{
+  "name": "@platform/db",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Universal data model: forward-only Postgres 16 migrations with row-level security.",
+  "files": [
+    "migrations"
+  ],
+  "scripts": {
+    "test:sql": "bash scripts/test.sh"
+  }
+}

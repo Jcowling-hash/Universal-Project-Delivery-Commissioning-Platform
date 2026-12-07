@@ -91,6 +91,8 @@ importers:
 
   packages/core: {}
 
+  packages/db: {}
+
   packages/modules/assets:
     dependencies:
       '@platform/core':

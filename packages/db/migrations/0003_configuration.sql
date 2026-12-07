@@ -288,7 +288,7 @@ CREATE TABLE core.attribute_definition (
   option_set_id              uuid,      -- required for 'option'
   reference_entity_type_id   uuid,      -- required for 'reference'
   default_value              jsonb,
-  -- Keys understood by core.validate_attributes: min, max, min_length, max_length, pattern.
+  -- Keys understood by core.validate_attributes: min, max, min_length, max_length, pattern, units.
   validation                 jsonb NOT NULL DEFAULT '{}' CHECK (jsonb_typeof(validation) = 'object'),
   group_label                text,
   ordinal                    integer NOT NULL DEFAULT 0,

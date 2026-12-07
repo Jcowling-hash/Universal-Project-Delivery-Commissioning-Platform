@@ -110,8 +110,9 @@ BEGIN
       PERFORM core.attribute_error(d.key, 'expected a date (YYYY-MM-DD)');
     END IF;
   ELSIF d.data_type = 'datetime' THEN
-    IF t <> 'string' OR s !~ '^\d{4}-\d{2}-\d{2}T' OR NOT pg_input_is_valid(s, 'timestamptz') THEN
-      PERFORM core.attribute_error(d.key, 'expected an ISO 8601 date-time');
+    IF t <> 'string' OR s !~ '^\d{4}-\d{2}-\d{2}T.*(Z|[+-]\d{2}:\d{2})$'
+       OR NOT pg_input_is_valid(s, 'timestamptz') THEN
+      PERFORM core.attribute_error(d.key, 'expected an ISO 8601 date-time with a time zone offset');
     END IF;
   ELSIF d.data_type = 'option' THEN
     IF t <> 'string' OR NOT EXISTS (
@@ -135,6 +136,9 @@ BEGIN
       PERFORM core.attribute_error(d.key, 'expected {"value": number, "unit": text}');
     END IF;
     n := (v ->> 'value')::numeric;
+    IF rules ? 'units' AND v ? 'unit' AND NOT (rules -> 'units') ? (v ->> 'unit') THEN
+      PERFORM core.attribute_error(d.key, format('unit "%s" is not allowed', v ->> 'unit'));
+    END IF;
   END IF;
   -- 'json' accepts any value.
 

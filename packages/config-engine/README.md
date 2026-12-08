@@ -27,6 +27,7 @@ A document holds definitions of one kind. Files can be JSON or YAML and split ho
 | `DocumentStructure` | Library/folder/list trees with metadata columns, for site provisioning. | `schemas/document-structure.schema.json` |
 | `RelationshipType` | Typed edges: readings both ways, category, cardinality, acyclicity, allowed type pairs, minimum targets for completeness. | `schemas/relationship-type.schema.json` |
 | `Role` | Permission bundles and the scopes they may be granted at. | `schemas/role.schema.json` |
+| `Rule` | Deterministic calculations and pass/warn/fail-style classifications with guards and project-adjustable parameters. | `schemas/rule.schema.json` |
 | `UnitSet` | Units grouped by dimension with linear conversion to a base unit, plus aliases for source text. | `schemas/unit-set.schema.json` |
 
 Attribute data types and their JSON shapes match the database validator (`text`, `integer`, `decimal`, `boolean`, `date`, `datetime`, `option`, `reference`, `quantity`, `json`; `isMulti` arrays; null, missing and empty list mean "not set"; unknown keys rejected).
@@ -58,6 +59,31 @@ machine.apply(current, 'submit', {
 * `attributeGroups` (inherited, ordered) and attribute `group`/`order` lay out forms and documents.
 * Quantity attributes can name a `dimension` and `canonicalUnit`. Without explicit `units` they accept every unit of the dimension. `pack.units.convert(value, from, to)` converts.
 * Taxonomy terms with `selectable: false` group other terms and cannot classify records.
+
+## Rules
+
+A `Rule` either computes a value (`expression`) or classifies (`bands`, first match wins, else `otherwise`). It declares typed `inputs` (optional ones may be blank), `parameters` with an override policy (`none`, `any`, `decrease`, `increase`) so a project can tighten a limit but not loosen it, named intermediate values (`let`), and `guards` that end evaluation with an outcome before the body runs (for example when a value is blank or zero).
+
+```yaml
+- key: flow-check
+  label: Flow check
+  inputs:
+    - { key: target, label: Target, type: number, required: false }
+    - { key: measured, label: Measured, type: number, required: false }
+  parameters:
+    - { key: warn_limit, label: Warning limit, value: 5, override: decrease }
+  guards:
+    - { when: "not isSet(target) or not isSet(measured) or target == 0", outcome: not_measured }
+  let:
+    - { key: deviation, expression: "(measured - target) / target * 100" }
+  bands:
+    - { when: "abs(deviation) <= warn_limit", outcome: pass }
+  otherwise: fail
+```
+
+`pack.rules.evaluate(key, inputs, { parameters })` never throws for bad data. It returns `status` (`ok`, `guarded`, `invalid`, `error`), the value or outcome, messages, and the inputs, parameters and intermediate values it used, so a result can be stored with its evidence.
+
+Expression language: numbers, strings, `true`, `false`, `null`; `+ - * / % ^`; `== != < <= > >=`; `and or not`; functions `abs min max sqrt pow round floor ceil pi if isSet coalesce` and `call("rule-key", args...)` to use another rule (positional inputs; a guarded result comes back as null). Arithmetic on blanks, division by zero and non-finite results are errors. Expressions are parsed and evaluated by the engine only, with no access to the host language. Pack validation checks syntax, names, functions, call targets and arity, call cycles and declared outcomes.
 
 ## Naming token grammar
 

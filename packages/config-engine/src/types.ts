@@ -17,6 +17,7 @@ export const DEFINITION_KINDS = [
   'RelationshipType',
   'Role',
   'UnitSet',
+  'Rule',
 ] as const;
 export type DefinitionKind = (typeof DEFINITION_KINDS)[number];
 
@@ -326,6 +327,47 @@ export interface UnitSetDef {
   dimensions: UnitDimensionDef[];
 }
 
+export type RuleValueType = 'number' | 'text' | 'boolean';
+
+export interface RuleInputDef {
+  key: string;
+  label: string;
+  type: RuleValueType;
+  unit?: string;
+  /** Default true. */
+  required?: boolean;
+  min?: number;
+  max?: number;
+  nonZero?: boolean;
+}
+
+export type RuleParameterOverride = 'none' | 'any' | 'decrease' | 'increase';
+
+export interface RuleParameterDef {
+  key: string;
+  label: string;
+  value: number | string | boolean;
+  unit?: string;
+  /** Whether a project may change the value. Default none. */
+  override?: RuleParameterOverride;
+}
+
+export interface RuleDef {
+  key: Key;
+  label: string;
+  description?: string;
+  basis?: string;
+  inputs: RuleInputDef[];
+  parameters?: RuleParameterDef[];
+  let?: { key: string; expression: string }[];
+  guards?: { when: string; outcome: string; message?: string }[];
+  expression?: string;
+  bands?: { when: string; outcome: string }[];
+  otherwise?: string;
+  outcomes?: string[];
+  output?: { type: RuleValueType; unit?: string; precision?: number };
+}
+
 export interface DefinitionByKind {
   EntityType: EntityTypeDef;
   Taxonomy: TaxonomyDef;
@@ -337,4 +379,5 @@ export interface DefinitionByKind {
   RelationshipType: RelationshipTypeDef;
   Role: RoleDef;
   UnitSet: UnitSetDef;
+  Rule: RuleDef;
 }

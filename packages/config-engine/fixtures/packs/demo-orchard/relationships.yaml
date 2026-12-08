@@ -1,0 +1,28 @@
+kind: RelationshipType
+definitions:
+  - key: located-in
+    label: is located in
+    inverseLabel: contains
+    category: structural
+    maxTargets: one
+    rules:
+      - source: planted-item
+        target: orchard-block
+        minTargets: 1
+        requiredWhen: [{ path: state, op: in, value: [installed, verified, accepted] }]
+
+  - key: pollinates
+    label: pollinates
+    inverseLabel: is pollinated by
+    category: service
+    rules:
+      - { source: beehive, target: tree-row }
+
+  - key: subdivides
+    label: is part of
+    inverseLabel: is divided into
+    category: structural
+    maxTargets: one
+    acyclic: true
+    rules:
+      - { source: orchard-block, target: orchard-block }

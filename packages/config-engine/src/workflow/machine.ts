@@ -1,12 +1,17 @@
 import { evaluateCondition } from '../conditions.js';
+import { getPath } from '../paths.js';
 import type { GuardDef, WorkflowDef, WorkflowStateDef, WorkflowTransitionDef } from '../types.js';
 
 /**
- * Runtime context for guard evaluation. `actor.roles` is used by role guards;
- * condition guards may read any path (for example "record.attributes.x").
+ * Runtime context for guard evaluation. `actor.roles` is used by role guards,
+ * `actor.id` by distinctActor guards, and `completeness` by complete guards
+ * (build it with ConfigPack.completenessChecker). Condition guards may read
+ * any path (for example "record.attributes.x").
  */
 export interface WorkflowContext {
   actor?: { id?: string; roles?: readonly string[] };
+  /** Messages for what the record is missing to enter the given state; empty when complete. */
+  completeness?: (state: string) => readonly string[];
   [key: string]: unknown;
 }
 
@@ -63,7 +68,7 @@ export class WorkflowMachine {
   /** Every transition out of a state with whether the context satisfies its guards. */
   options(stateKey: string, context: WorkflowContext = {}): TransitionOption[] {
     return this.transitionsFrom(stateKey).map((transition) => {
-      const failures = evaluateGuards(transition.guards ?? [], context);
+      const failures = evaluateGuards(transition.guards ?? [], context, transition.to);
       return { transition, allowed: failures.length === 0, failures };
     });
   }
@@ -94,7 +99,7 @@ export class WorkflowMachine {
         reasons: [`Transition "${transitionKey}" is not available from state "${stateKey}"`],
       };
     }
-    const reasons = evaluateGuards(transition.guards ?? [], context).map((f) => f.message);
+    const reasons = evaluateGuards(transition.guards ?? [], context, transition.to).map((f) => f.message);
     if (transition.requiresComment && !(input.comment && input.comment.trim())) {
       reasons.push('A comment is required for this transition');
     }
@@ -103,20 +108,51 @@ export class WorkflowMachine {
   }
 }
 
-export function evaluateGuards(guards: readonly GuardDef[], context: WorkflowContext): GuardFailure[] {
+/**
+ * Evaluate guards. `targetState` is the state being entered; complete guards
+ * check the record against it. Guards fail closed when the context lacks what
+ * they need (no completeness checker, no actor id).
+ */
+export function evaluateGuards(guards: readonly GuardDef[], context: WorkflowContext, targetState?: string): GuardFailure[] {
   const failures: GuardFailure[] = [];
   for (const guard of guards) {
-    if (guard.type === 'role') {
-      const roles = context.actor?.roles ?? [];
-      if (!guard.anyOf.some((r) => roles.includes(r))) {
-        failures.push({ guard, message: guard.message ?? `Requires one of the roles: ${guard.anyOf.join(', ')}` });
+    switch (guard.type) {
+      case 'role': {
+        const roles = context.actor?.roles ?? [];
+        if (!guard.anyOf.some((r) => roles.includes(r))) {
+          failures.push({ guard, message: guard.message ?? `Requires one of the roles: ${guard.anyOf.join(', ')}` });
+        }
+        break;
       }
-    } else if (!evaluateCondition(guard.condition, context)) {
-      const c = guard.condition;
-      failures.push({
-        guard,
-        message: guard.message ?? `Condition failed: ${c.path} ${c.op}${c.value === undefined ? '' : ` ${JSON.stringify(c.value)}`}`,
-      });
+      case 'condition':
+        if (!evaluateCondition(guard.condition, context)) {
+          const c = guard.condition;
+          failures.push({
+            guard,
+            message: guard.message ?? `Condition failed: ${c.path} ${c.op}${c.value === undefined ? '' : ` ${JSON.stringify(c.value)}`}`,
+          });
+        }
+        break;
+      case 'complete': {
+        if (!context.completeness || targetState === undefined) {
+          failures.push({ guard, message: guard.message ?? 'Completeness could not be checked' });
+          break;
+        }
+        const missing = context.completeness(targetState);
+        if (missing.length > 0) {
+          failures.push({ guard, message: guard.message ? `${guard.message}: ${missing.join('; ')}` : `Incomplete: ${missing.join('; ')}` });
+        }
+        break;
+      }
+      case 'distinctActor': {
+        const actorId = context.actor?.id;
+        const other = getPath(context, guard.path);
+        const others = Array.isArray(other) ? other : other === undefined || other === null ? [] : [other];
+        if (!actorId || others.includes(actorId)) {
+          failures.push({ guard, message: guard.message ?? `Must be done by someone other than ${guard.path}` });
+        }
+        break;
+      }
     }
   }
   return failures;

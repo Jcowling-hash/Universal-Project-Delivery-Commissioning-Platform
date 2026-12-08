@@ -48,12 +48,18 @@
         "dataType": {
           "enum": ["text", "integer", "decimal", "boolean", "date", "datetime", "option", "reference", "quantity", "json"]
         },
-        "isRequired": { "type": "boolean", "default": false },
+        "isRequired": {
+          "type": "boolean",
+          "default": false,
+          "description": "Required for completeness in every state. Completeness is checked by workflow 'complete' guards, not on every write."
+        },
         "isMulti": { "type": "boolean", "default": false },
         "optionSet": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/option" } },
         "referenceTo": { "$ref": "#/$defs/entityClass", "description": "Entity class a reference attribute points at." },
         "units": {
-          "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1, "maxLength": 32 },
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 1, "maxLength": 32 },
           "description": "Allowed units for a quantity attribute. When omitted any unit (or none) is accepted."
         },
         "validation": {
@@ -67,17 +73,37 @@
             "pattern": { "type": "string" }
           }
         },
-        "default": {}
+        "default": {},
+        "requiredWhen": {
+          "$ref": "#/$defs/conditionList",
+          "description": "Required for completeness only while these conditions hold. Evaluated against {state, attributes, record}, where state is the workflow state being entered."
+        },
+        "group": {
+          "$ref": "#/$defs/key",
+          "description": "Key of an attribute group declared on the entity type (or an ancestor)."
+        },
+        "order": { "type": "integer", "description": "Display order within the group; lower first." },
+        "dimension": {
+          "$ref": "#/$defs/key",
+          "description": "Quantity attributes: the physical dimension (declared in a UnitSet). Allowed units default to every unit of the dimension."
+        },
+        "canonicalUnit": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "description": "Quantity attributes: unit values are normalised to for comparison and reporting."
+        }
       },
       "allOf": [
         { "if": { "properties": { "dataType": { "const": "option" } } }, "then": { "required": ["optionSet"] } },
-        { "if": { "properties": { "dataType": { "const": "reference" } } }, "then": { "required": ["referenceTo"] } }
+        { "if": { "properties": { "dataType": { "const": "reference" } } }, "then": { "required": ["referenceTo"] } },
+        {
+          "if": { "anyOf": [{ "required": ["dimension"] }, { "required": ["canonicalUnit"] }] },
+          "then": { "properties": { "dataType": { "const": "quantity" } } }
+        }
       ]
     },
-    "attributeList": {
-      "type": "array",
-      "items": { "$ref": "#/$defs/attributeDefinition" }
-    },
+    "attributeList": { "type": "array", "items": { "$ref": "#/$defs/attributeDefinition" } },
     "condition": {
       "type": "object",
       "additionalProperties": false,
@@ -87,6 +113,24 @@
         "op": { "enum": ["exists", "notExists", "equals", "notEquals", "in", "notIn", "gt", "gte", "lt", "lte", "contains"] },
         "value": {}
       }
+    },
+    "conditionList": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/condition" },
+      "description": "All conditions must hold."
+    },
+    "aliases": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "minLength": 1, "maxLength": 200 },
+      "description": "Alternative names used by source data (for example in imported files). Matching is case-insensitive."
+    },
+    "properties": {
+      "type": "object",
+      "description": "Type-level metadata read by modules and rules. Values are scalars.",
+      "propertyNames": { "$ref": "#/$defs/key" },
+      "additionalProperties": { "type": ["string", "number", "boolean"] }
     }
   }
 }

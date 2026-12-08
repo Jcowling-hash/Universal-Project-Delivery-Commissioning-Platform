@@ -41,12 +41,18 @@ definitions:
       - { key: accepted, label: Accepted, category: complete, terminal: true }
       - { key: removed, label: Removed, category: cancelled, terminal: true }
     transitions:
-      - { key: install, label: Mark installed, from: [planned], to: installed }
+      - key: install
+        label: Mark installed
+        from: [planned]
+        to: installed
+        guards:
+          - { type: complete }
       - key: verify
         label: Verify
         from: [installed]
         to: verified
         guards:
+          - { type: complete }
           - type: condition
             condition: { path: record.inspection_outcome, op: equals, value: pass }
             message: A passing inspection is required
@@ -57,6 +63,8 @@ definitions:
         to: accepted
         guards:
           - { type: role, anyOf: [estate-manager, client-rep] }
+          - { type: distinctActor, path: record.attributes.installed_by, message: The installer cannot accept their own work }
+          - { type: complete }
       - { key: remove, label: Remove, from: "*", to: removed, requiresComment: true }
 
   - key: inspection-lifecycle

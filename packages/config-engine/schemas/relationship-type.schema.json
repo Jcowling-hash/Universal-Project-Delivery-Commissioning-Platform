@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.platform.local/config/v1/relationship-type.schema.json",
+  "title": "RelationshipType definition",
+  "description": "A typed, directed edge between records, with cardinality and the type pairs it may connect.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["key", "label", "inverseLabel"],
+  "properties": {
+    "key": { "$ref": "common.schema.json#/$defs/key" },
+    "label": { "$ref": "common.schema.json#/$defs/label", "description": "Forward reading, source to target." },
+    "inverseLabel": { "$ref": "common.schema.json#/$defs/label", "description": "Reverse reading, target to source." },
+    "description": { "$ref": "common.schema.json#/$defs/description" },
+    "category": {
+      "$ref": "common.schema.json#/$defs/key",
+      "description": "Free grouping key (for example structural or dependency) used by views and rule engines."
+    },
+    "maxTargets": {
+      "enum": ["one", "many"],
+      "default": "many",
+      "description": "one: a source may have at most one target through this type."
+    },
+    "maxSources": {
+      "enum": ["one", "many"],
+      "default": "many",
+      "description": "one: a target may have at most one source through this type."
+    },
+    "acyclic": { "type": "boolean", "default": false },
+    "attributes": { "$ref": "common.schema.json#/$defs/attributeList", "description": "Attributes carried by each edge." },
+    "rules": {
+      "type": "array",
+      "description": "Allowed source/target type pairs. A rule on a parent type covers its subtypes. No rules means any pair.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["source", "target"],
+        "properties": {
+          "source": { "$ref": "common.schema.json#/$defs/key", "description": "Source EntityType key." },
+          "target": { "$ref": "common.schema.json#/$defs/key", "description": "Target EntityType key." },
+          "minTargets": {
+            "type": "integer",
+            "minimum": 0,
+            "default": 0,
+            "description": "For completeness: a source record needs at least this many targets of this rule."
+          },
+          "requiredWhen": {
+            "$ref": "common.schema.json#/$defs/conditionList",
+            "description": "minTargets applies only while these conditions hold (evaluated like attribute requiredWhen)."
+          }
+        }
+      }
+    }
+  }
+}

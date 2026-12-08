@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.platform.local/config/v1/role.schema.json",
+  "title": "Role definition",
+  "description": "A named bundle of permissions, granted to principals through memberships at tenant, business or project scope.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["key", "label"],
+  "properties": {
+    "key": { "$ref": "common.schema.json#/$defs/key" },
+    "label": { "$ref": "common.schema.json#/$defs/label" },
+    "description": { "$ref": "common.schema.json#/$defs/description" },
+    "permissions": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^[a-z][a-z0-9_-]*(?:[.:][a-z0-9_*-]+)*$", "maxLength": 128 },
+      "description": "Permission keys such as \"record:read\" or \"workflow.approve\". The platform defines what each key allows."
+    },
+    "scopes": {
+      "type": "array",
+      "uniqueItems": true,
+      "minItems": 1,
+      "items": { "enum": ["tenant", "business", "project"] },
+      "description": "Where the role may be granted. Defaults to all scopes."
+    }
+  }
+}

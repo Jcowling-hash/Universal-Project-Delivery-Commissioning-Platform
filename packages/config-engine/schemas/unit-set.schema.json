@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.platform.local/config/v1/unit-set.schema.json",
+  "title": "UnitSet definition",
+  "description": "Units of measure grouped by dimension, with linear conversion to each dimension's base unit: base = value * factor + offset.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["key", "label", "dimensions"],
+  "properties": {
+    "key": { "$ref": "common.schema.json#/$defs/key" },
+    "label": { "$ref": "common.schema.json#/$defs/label" },
+    "description": { "$ref": "common.schema.json#/$defs/description" },
+    "dimensions": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["key", "label", "baseUnit", "units"],
+        "properties": {
+          "key": { "$ref": "common.schema.json#/$defs/key" },
+          "label": { "$ref": "common.schema.json#/$defs/label" },
+          "baseUnit": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32,
+            "description": "Symbol of the unit with factor 1 and offset 0."
+          },
+          "units": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["symbol", "label", "factor"],
+              "properties": {
+                "symbol": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 32,
+                  "description": "Stored in quantity values as unit."
+                },
+                "label": { "$ref": "common.schema.json#/$defs/label" },
+                "factor": { "type": "number", "exclusiveMinimum": 0 },
+                "offset": { "type": "number", "default": 0 },
+                "aliases": { "$ref": "common.schema.json#/$defs/aliases" }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

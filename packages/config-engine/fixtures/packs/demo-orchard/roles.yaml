@@ -1,0 +1,14 @@
+kind: Role
+definitions:
+  - key: estate-manager
+    label: Estate manager
+    permissions: ["record:read", "record:write", "workflow:approve", "config:read"]
+    scopes: [business, project]
+  - key: client-rep
+    label: Client representative
+    permissions: ["record:read", "workflow:approve"]
+    scopes: [project]
+  - key: field-crew
+    label: Field crew
+    permissions: ["record:read", "record:write"]
+    scopes: [project]

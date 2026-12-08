@@ -1,12 +1,21 @@
 import { createHash } from 'node:crypto';
 import type { ValidateFunction } from 'ajv';
 import { attributeBagSchema, mergeAttributes, type JsonSchema } from './attributes.js';
+import {
+  missingAttributes,
+  missingRelationships,
+  type ApplicableRelationshipRule,
+  type CompletenessInput,
+  type CompletenessResult,
+} from './completeness.js';
+import { UnitCatalogue } from './units.js';
 import { compileNamingScheme, type CompiledNamingScheme } from './naming/scheme.js';
 import { canonicalJson } from './paths.js';
 import { createAjv, describeAjvErrors } from './schemas.js';
 import {
   DEFINITION_KINDS,
   type AttributeDefinition,
+  type AttributeGroupDef,
   type DefinitionByKind,
   type DefinitionKind,
   type EntityTypeDef,
@@ -50,6 +59,7 @@ export class ConfigPack {
   private readonly attributeValidatorCache = new Map<string, ValidateFunction>();
   private readonly termCache = new Map<string, Map<string, FlatTerm>>();
   private ajv: ReturnType<typeof createAjv> | undefined;
+  private unitCatalogue: UnitCatalogue | undefined;
 
   constructor(manifest: PackManifest, store: Store) {
     this.manifest = manifest;
@@ -133,8 +143,79 @@ export class ConfigPack {
     return undefined;
   }
 
+  /**
+   * Attributes after inheritance. A quantity attribute with a dimension and no
+   * explicit units accepts every unit of that dimension.
+   */
   effectiveAttributes(entityTypeKey: string): AttributeDefinition[] {
-    return mergeAttributes(this.lineage(entityTypeKey).reverse().map((t) => t.attributes));
+    const merged = mergeAttributes(this.lineage(entityTypeKey).reverse().map((t) => t.attributes));
+    return merged.map((a) => {
+      if (a.dataType !== 'quantity' || !a.dimension || a.units?.length || !this.units.hasDimension(a.dimension)) return a;
+      return { ...a, units: this.units.symbols(a.dimension) };
+    });
+  }
+
+  /** Attribute groups after inheritance, ordered by "order" then declaration. A subtype may redefine a group by key. */
+  effectiveAttributeGroups(entityTypeKey: string): AttributeGroupDef[] {
+    const merged = new Map<string, AttributeGroupDef>();
+    for (const t of this.lineage(entityTypeKey).reverse()) for (const g of t.attributeGroups ?? []) merged.set(g.key, g);
+    return [...merged.values()]
+      .map((g, i) => ({ g, i }))
+      .sort((a, b) => (a.g.order ?? a.i) - (b.g.order ?? b.i) || a.i - b.i)
+      .map(({ g }) => g);
+  }
+
+  /** Relationship rules whose source is this type or an ancestor. */
+  relationshipRulesFor(entityTypeKey: string): ApplicableRelationshipRule[] {
+    const lineage = new Set(this.lineage(entityTypeKey).map((t) => t.key));
+    const out: ApplicableRelationshipRule[] = [];
+    for (const rel of this.list('RelationshipType')) {
+      for (const rule of rel.rules ?? []) {
+        if (!lineage.has(rule.source)) continue;
+        out.push({
+          relationshipType: rel.key,
+          label: rel.label,
+          rule,
+          targetTypes: this.descendants(rule.target),
+          targetLabel: this.find('EntityType', rule.target)?.label ?? rule.target,
+        });
+      }
+    }
+    return out;
+  }
+
+  /**
+   * What a record still needs before it may enter a state: required attributes
+   * (isRequired, or requiredWhen holding) and relationship minimums.
+   */
+  completeness(entityTypeKey: string, input: CompletenessInput, state?: string): CompletenessResult {
+    const missing = [
+      ...missingAttributes(this.effectiveAttributes(entityTypeKey), input, state),
+      ...missingRelationships(this.relationshipRulesFor(entityTypeKey), input, state),
+    ];
+    return { complete: missing.length === 0, missing };
+  }
+
+  /** A function for WorkflowContext.completeness: messages for what is missing to enter a state. */
+  completenessChecker(entityTypeKey: string, input: CompletenessInput): (state: string) => string[] {
+    return (state) => this.completeness(entityTypeKey, input, state).missing.map((m) => m.message);
+  }
+
+  /** Concrete type of a class matching source text by key, label, code or alias (case-insensitive). */
+  resolveEntityType(entityClass: string, text: string): EntityTypeDef | undefined {
+    const needle = text.trim().toLowerCase();
+    return this.entityTypesOfClass(entityClass).find(
+      (t) =>
+        !t.abstract &&
+        [t.key, t.label, t.code, ...(t.aliases ?? [])].some((n) => n !== undefined && n.toLowerCase() === needle),
+    );
+  }
+
+  // ---- Units ---------------------------------------------------------------
+
+  get units(): UnitCatalogue {
+    this.unitCatalogue ??= new UnitCatalogue(this.list('UnitSet'));
+    return this.unitCatalogue;
   }
 
   attributeSchema(entityTypeKey: string, options: { allowUnknown?: boolean } = {}): JsonSchema {
@@ -170,6 +251,17 @@ export class ConfigPack {
     walk(this.get('Taxonomy', taxonomyKey).terms, []);
     this.termCache.set(taxonomyKey, map);
     return map;
+  }
+
+  /** Term matching source text by key, label, code or alias (case-insensitive). */
+  resolveTerm(taxonomyKey: string, text: string): TaxonomyTerm | undefined {
+    const needle = text.trim().toLowerCase();
+    for (const { term } of this.terms(taxonomyKey).values()) {
+      if ([term.key, term.label, term.code, ...(term.aliases ?? [])].some((n) => n !== undefined && n.toLowerCase() === needle)) {
+        return term;
+      }
+    }
+    return undefined;
   }
 
   term(taxonomyKey: string, termKey: string): TaxonomyTerm {

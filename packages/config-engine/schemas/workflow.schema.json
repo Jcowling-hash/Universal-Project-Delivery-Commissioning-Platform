@@ -74,6 +74,27 @@
             "condition": { "$ref": "common.schema.json#/$defs/condition" },
             "message": { "type": "string" }
           }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type"],
+          "properties": { "type": { "const": "complete" }, "message": { "type": "string" } },
+          "description": "The record must be complete for the target state: required attributes (isRequired / requiredWhen) and required relationships are present."
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type", "path"],
+          "properties": {
+            "type": { "const": "distinctActor" },
+            "path": {
+              "$ref": "common.schema.json#/$defs/path",
+              "description": "Context path holding a principal id (or list of ids) the actor must not be."
+            },
+            "message": { "type": "string" }
+          },
+          "description": "Segregation of duties: the acting principal must differ from the one(s) at path."
         }
       ]
     }

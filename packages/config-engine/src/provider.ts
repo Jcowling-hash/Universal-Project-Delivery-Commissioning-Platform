@@ -1,6 +1,6 @@
 import type { ConfigProvider, ConfiguredType, TenantContext } from '@platform/core';
 import type { TenantConfig, TenantConfigResolver } from './registry.js';
-import { InMemorySequenceAllocator, type SequenceAllocator } from './naming/scheme.js';
+import { InMemorySequenceAllocator, NamingError, type SequenceAllocator } from './naming/scheme.js';
 import type { EntityTypeDef } from './types.js';
 
 /** ConfiguredType plus the inheritance details the engine knows about. */
@@ -93,6 +93,9 @@ export class EngineConfigProvider implements ConfigProvider {
   async formatReference(ctx: TenantContext, ruleKey: string, values: Readonly<Record<string, string>>): Promise<string> {
     const config = await this.configFor(ctx);
     const scheme = config.naming(ruleKey);
+    if (scheme.mode !== 'generate') {
+      throw new NamingError(`Naming scheme "${ruleKey}" is in ${scheme.mode} mode: names are supplied, not generated`);
+    }
     const { seq, ...rest } = values;
     const context = expandTokenValues(rest);
     if (seq !== undefined) return scheme.render(context, Number(seq));

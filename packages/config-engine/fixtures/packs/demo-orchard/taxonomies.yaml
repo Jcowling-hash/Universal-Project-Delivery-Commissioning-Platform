@@ -7,8 +7,9 @@ definitions:
       - key: horticulture
         label: Horticulture
         code: HRT
+        selectable: false
         children:
-          - { key: planting, label: Planting, code: PLT }
+          - { key: planting, label: Planting, code: PLT, aliases: [Plant out, Tree planting], properties: { crew-size: 4 } }
           - { key: pruning, label: Pruning and training, code: PRN }
       - { key: irrigation, label: Irrigation, code: IRR }
       - { key: pollination, label: Pollination, code: POL }

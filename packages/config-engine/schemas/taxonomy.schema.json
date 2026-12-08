@@ -23,7 +23,14 @@
         "code": { "$ref": "common.schema.json#/$defs/code" },
         "description": { "$ref": "common.schema.json#/$defs/description" },
         "deprecated": { "type": "boolean" },
-        "children": { "type": "array", "items": { "$ref": "#/$defs/term" } }
+        "children": { "type": "array", "items": { "$ref": "#/$defs/term" } },
+        "aliases": { "$ref": "common.schema.json#/$defs/aliases" },
+        "selectable": {
+          "type": "boolean",
+          "default": true,
+          "description": "false for grouping terms that records may not be classified with."
+        },
+        "properties": { "$ref": "common.schema.json#/$defs/properties" }
       }
     }
   }

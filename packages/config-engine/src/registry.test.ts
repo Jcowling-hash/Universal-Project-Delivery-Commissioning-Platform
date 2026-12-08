@@ -85,7 +85,7 @@ describe('EngineConfigProvider (core ConfigProvider port)', () => {
     expect(assets.map((t) => t.key).sort()).toEqual(['beehive', 'drip-zone', 'planted-item', 'tree-row']);
     const row = await provider.getType(ctx('t-orchard'), 'asset', 'tree-row');
     expect(row).toMatchObject({ key: 'tree-row', namingRule: 'item-tag', parentKey: 'planted-item', abstract: false });
-    expect(row?.attributeSchema?.['required']).toEqual(['block', 'cultivar', 'tree_count']);
+    expect(row?.attributeSchema?.['additionalProperties']).toBe(false);
     expect(await provider.getType(ctx('t-orchard'), 'project', 'tree-row')).toBeUndefined();
   });
 

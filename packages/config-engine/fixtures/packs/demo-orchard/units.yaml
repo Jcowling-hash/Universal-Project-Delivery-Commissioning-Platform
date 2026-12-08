@@ -1,0 +1,29 @@
+kind: UnitSet
+definitions:
+  - key: field-units
+    label: Field units
+    dimensions:
+      - key: area
+        label: Area
+        baseUnit: m2
+        units:
+          - { symbol: m2, label: Square metre, factor: 1, aliases: [sq m, "m²"] }
+          - { symbol: ha, label: Hectare, factor: 10000, aliases: [hectare] }
+      - key: length
+        label: Length
+        baseUnit: m
+        units:
+          - { symbol: m, label: Metre, factor: 1 }
+          - { symbol: cm, label: Centimetre, factor: 0.01 }
+      - key: volume-flow
+        label: Volume flow
+        baseUnit: L/h
+        units:
+          - { symbol: L/h, label: Litres per hour, factor: 1, aliases: [lph] }
+          - { symbol: L/min, label: Litres per minute, factor: 60, aliases: [lpm] }
+      - key: temperature
+        label: Temperature
+        baseUnit: degC
+        units:
+          - { symbol: degC, label: Degrees Celsius, factor: 1, aliases: ["°C"] }
+          - { symbol: degF, label: Degrees Fahrenheit, factor: 0.5555555555555556, offset: -17.77777777777778, aliases: ["°F"] }

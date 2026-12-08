@@ -6,7 +6,7 @@ name: Fernhollow Orchards (synthetic demo)
 description: >
   A fictional orchard-establishment business. Projects plant new orchard blocks,
   track tree rows, drip zones and beehives, and run planting and hive inspections.
-engine: ">=1.0.0 <2.0.0"
+engine: ">=1.1.0 <2.0.0"
 documents:
   - taxonomies.yaml
   - entity-types.yaml
@@ -15,5 +15,8 @@ documents:
   - inspections.yaml
   - registers.yaml
   - document-structures.yaml
+  - units.yaml
+  - relationships.yaml
+  - roles.yaml
 metadata:
   synthetic: true

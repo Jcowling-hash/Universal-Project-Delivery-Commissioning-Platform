@@ -54,19 +54,16 @@ export function attributeValueSchema(attr: AttributeDefinition): JsonSchema {
 }
 
 /**
- * Property schema inside an attribute bag. Matches the database rules: null, a
- * missing key and an empty list all mean "not set", which only fails when the
- * attribute is required.
+ * Property schema inside an attribute bag. Writes validate shape only: null, a
+ * missing key and an empty list all mean "not set" and are always accepted.
+ * Required attributes are enforced by the completeness check (see
+ * completeness.ts), which workflow "complete" guards run at state changes.
  */
 export function attributePropertySchema(attr: AttributeDefinition): JsonSchema {
-  const value = attributeValueSchema(attr);
-  if (attr.isRequired) {
-    return attr.isMulti ? { ...value, minItems: 1 } : value;
-  }
-  return { anyOf: [{ type: 'null' }, value] };
+  return { anyOf: [{ type: 'null' }, attributeValueSchema(attr)] };
 }
 
-/** JSON Schema for a record's attribute bag given its effective attribute definitions. */
+/** JSON Schema for a record's attribute bag (shape only) given its effective attribute definitions. */
 export function attributeBagSchema(
   attributes: readonly AttributeDefinition[],
   options: { allowUnknown?: boolean; title?: string } = {},
@@ -76,7 +73,6 @@ export function attributeBagSchema(
     type: 'object',
     additionalProperties: options.allowUnknown ?? false,
     properties: Object.fromEntries(attributes.map((a) => [a.key, attributePropertySchema(a)])),
-    required: attributes.filter((a) => a.isRequired).map((a) => a.key),
   };
   if (options.title) schema['title'] = options.title;
   return schema;

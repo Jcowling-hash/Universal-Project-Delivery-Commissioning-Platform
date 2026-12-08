@@ -26,6 +26,9 @@ export const SCHEMA_FILES = {
   InspectionTemplate: 'inspection-template.schema.json',
   Register: 'register.schema.json',
   DocumentStructure: 'document-structure.schema.json',
+  RelationshipType: 'relationship-type.schema.json',
+  Role: 'role.schema.json',
+  UnitSet: 'unit-set.schema.json',
 } as const;
 
 /** Absolute directory holding the JSON Schema files (works from src/ and dist/). */
@@ -71,6 +74,9 @@ export function schemaValidators(): SchemaValidators {
       InspectionTemplate: get(SCHEMA_FILES.InspectionTemplate),
       Register: get(SCHEMA_FILES.Register),
       DocumentStructure: get(SCHEMA_FILES.DocumentStructure),
+      RelationshipType: get(SCHEMA_FILES.RelationshipType),
+      Role: get(SCHEMA_FILES.Role),
+      UnitSet: get(SCHEMA_FILES.UnitSet),
     },
   };
   return cached;

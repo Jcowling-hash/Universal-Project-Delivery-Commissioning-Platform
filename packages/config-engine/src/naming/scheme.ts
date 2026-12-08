@@ -1,4 +1,4 @@
-import type { NamingSchemeDef } from '../types.js';
+import type { NamingMode, NamingSchemeDef } from '../types.js';
 import { getPath } from '../paths.js';
 import { FILTERS } from './filters.js';
 import { parseTemplate, SEQUENCE_PATH, tokensOf, type Segment, type TokenSegment } from './grammar.js';
@@ -24,6 +24,15 @@ export class InMemorySequenceAllocator implements SequenceAllocator {
     this.counters.set(scopeKey, value);
     return value;
   }
+}
+
+export interface AcceptedName {
+  /** The name to store: the supplied text with surrounding whitespace removed. */
+  name: string;
+  /** Empty when the name is acceptable. */
+  problems: string[];
+  /** Token values when the name matches the template, else null. */
+  parsed: ParsedName | null;
 }
 
 export interface ParsedName {
@@ -71,6 +80,38 @@ export class CompiledNamingScheme {
       if (!this.tokens.some((t) => t.path === p)) throw new NamingError(`Token constraint "${p}" is not a token in the template`);
     }
     this.matcher = this.buildMatcher();
+  }
+
+  /** generate: rendered by the platform. validate: supplied and must match. preserve: supplied and kept exactly. */
+  get mode(): NamingMode {
+    return this.definition.mode ?? 'generate';
+  }
+
+  /** Context paths that scope uniqueness of names; empty means tenant-wide. */
+  get uniqueWithin(): string[] {
+    return this.definition.uniqueWithin ?? [];
+  }
+
+  /**
+   * Check a name supplied from outside (typed in, imported). In preserve mode
+   * any non-empty name within maxLength is kept exactly as issued; the
+   * template is only used to parse it when it happens to match. In the other
+   * modes the name must match the template.
+   */
+  accept(supplied: string): AcceptedName {
+    const name = supplied.trim();
+    const parsed = this.parse(name);
+    let problems: string[];
+    if (this.mode === 'preserve') {
+      problems = [];
+      if (name === '') problems.push('is empty');
+      if (this.definition.maxLength !== undefined && name.length > this.definition.maxLength) {
+        problems.push(`longer than ${this.definition.maxLength} characters`);
+      }
+    } else {
+      problems = name === '' ? ['is empty'] : this.check(name);
+    }
+    return { name, problems, parsed };
   }
 
   /** Every non-sequence token path the template needs from the context. */
@@ -126,8 +167,11 @@ export class CompiledNamingScheme {
     return name;
   }
 
-  /** Allocate a sequence number (if needed) and render. */
+  /** Allocate a sequence number (if needed) and render. Only for schemes in generate mode. */
   async generate(context: unknown, allocator: SequenceAllocator): Promise<string> {
+    if (this.mode !== 'generate') {
+      throw new NamingError(`Naming scheme "${this.key}" is in ${this.mode} mode: names are supplied, not generated`);
+    }
     const missing = this.missingPaths(context);
     if (missing.length > 0) throw new NamingError(`Missing values for ${missing.join(', ')}`, missing);
     const seq = this.usesSequence

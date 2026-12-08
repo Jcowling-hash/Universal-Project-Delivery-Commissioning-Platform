@@ -13,18 +13,58 @@ describe('workflow machine (demo item lifecycle)', () => {
     expect(m.initialState.key).toBe('planned');
   });
 
+  const done = () => [] as string[];
+
   it('lists options with guard results', () => {
-    const opts = m.options('installed', { record: { inspection_outcome: 'fail' } });
+    const opts = m.options('installed', { record: { inspection_outcome: 'fail' }, completeness: done });
     const verify = opts.find((o) => o.transition.key === 'verify')!;
     expect(verify.allowed).toBe(false);
-    expect(verify.failures[0]?.message).toBe('A passing inspection is required');
+    expect(verify.failures.map((f) => f.message)).toEqual(['A passing inspection is required']);
     expect(opts.map((o) => o.transition.key)).toContain('remove'); // from "*"
   });
 
   it('applies guarded transitions', () => {
-    expect(m.apply('installed', 'verify', { record: { inspection_outcome: 'pass' } })).toMatchObject({ ok: true, to: 'verified' });
-    expect(m.apply('verified', 'accept', { actor: { roles: ['visitor'] } })).toMatchObject({ ok: false });
-    expect(m.apply('verified', 'accept', { actor: { roles: ['client-rep'] } })).toMatchObject({ ok: true, to: 'accepted', terminal: true });
+    expect(m.apply('installed', 'verify', { record: { inspection_outcome: 'pass' }, completeness: done })).toMatchObject({ ok: true, to: 'verified' });
+    expect(m.apply('verified', 'accept', { actor: { id: 'p2', roles: ['visitor'] }, completeness: done })).toMatchObject({ ok: false });
+    expect(m.apply('verified', 'accept', { actor: { id: 'p2', roles: ['client-rep'] }, completeness: done })).toMatchObject({
+      ok: true,
+      to: 'accepted',
+      terminal: true,
+    });
+  });
+
+  it('fails closed when a complete guard has no checker', () => {
+    expect(m.apply('planned', 'install', {})).toMatchObject({ ok: false, reasons: ['Completeness could not be checked'] });
+  });
+
+  it('checks completeness for the state being entered', () => {
+    const record = { attributes: { block: '3f1c2a64-8a4e-4c55-9d1e-0b6f6c1d2e3f' }, relationships: [] };
+    const blocked = m.apply('planned', 'install', { completeness: pack.completenessChecker('tree-row', record) });
+    expect(blocked).toMatchObject({ ok: false });
+    const reasons = (blocked as { reasons: string[] }).reasons[0]!;
+    expect(reasons).toContain('Installed on is required');
+    expect(reasons).toContain('Cultivar is required');
+    expect(reasons).toContain('Needs at least 1 "is located in" Orchard block (has 0)');
+    expect(reasons).not.toContain('Rootstock'); // only required from "verified"
+
+    const full = {
+      attributes: { block: 'b', installed_on: '2026-08-01', cultivar: 'copperbell', tree_count: 10 },
+      relationships: [{ type: 'located-in', targetType: 'orchard-block' }],
+    };
+    expect(m.apply('planned', 'install', { completeness: pack.completenessChecker('tree-row', full) })).toMatchObject({ ok: true });
+    const verify = m.apply('installed', 'verify', {
+      record: { inspection_outcome: 'pass' },
+      completeness: pack.completenessChecker('tree-row', full),
+    });
+    expect(verify).toMatchObject({ ok: false, reasons: ['Incomplete: Rootstock is required'] });
+  });
+
+  it('separates duties with distinctActor guards', () => {
+    const record = { attributes: { installed_by: 'p1' } };
+    const ctx = (id: string) => ({ actor: { id, roles: ['estate-manager'] }, record, completeness: done });
+    expect(m.apply('verified', 'accept', ctx('p1'))).toMatchObject({ ok: false, reasons: ['The installer cannot accept their own work'] });
+    expect(m.apply('verified', 'accept', ctx('p2'))).toMatchObject({ ok: true });
+    expect(m.apply('verified', 'accept', { actor: { roles: ['estate-manager'] }, record, completeness: done })).toMatchObject({ ok: false });
   });
 
   it('requires comments where configured', () => {

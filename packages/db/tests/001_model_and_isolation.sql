@@ -147,10 +147,12 @@ SELECT test.expect_error($$INSERT INTO core.entity (tenant_id, business_id, enti
   VALUES ('aa000000-0000-0000-0000-000000000000', 'aa000000-0000-0000-0000-0000000000b1',
           'bb000000-0000-0000-0000-000000000012', 'x')$$, '%not found in this tenant%');
 
--- Project: required attribute, class check, initial workflow state.
-SELECT test.expect_error($$INSERT INTO core.project (tenant_id, business_id, project_type_id, code, name)
-  VALUES ('aa000000-0000-0000-0000-000000000000', 'aa000000-0000-0000-0000-0000000000b1',
-          'aa000000-0000-0000-0000-000000000011', 'P1', 'Demo')$$, '%"start_date": is required%');
+-- Project: class check, initial workflow state. Required attributes are not
+-- enforced on write (completeness is checked at state changes).
+SELECT test.assert(core.missing_required_attributes('aa000000-0000-0000-0000-000000000011', '{}') = '{start_date}',
+                   'missing required attributes are reported');
+SELECT test.assert(core.missing_required_attributes('aa000000-0000-0000-0000-000000000011', '{"start_date": "2026-01-15"}') = '{}',
+                   'complete attributes report nothing missing');
 SELECT test.expect_error($$INSERT INTO core.project (tenant_id, business_id, project_type_id, code, name, attributes)
   VALUES ('aa000000-0000-0000-0000-000000000000', 'aa000000-0000-0000-0000-0000000000b1',
           'aa000000-0000-0000-0000-000000000014', 'P1', 'Demo', '{}')$$, '%entity class "project"%');
@@ -172,7 +174,8 @@ SELECT test.assert((SELECT created_by FROM core.project WHERE code = 'P1') = 'aa
 -- Entities: abstract type, attribute validation, inheritance.
 \set ent 'INSERT INTO core.entity (tenant_id, business_id, project_id, entity_type_id, code, name, attributes) VALUES (''aa000000-0000-0000-0000-000000000000'', ''aa000000-0000-0000-0000-0000000000b1'', ''aa000000-0000-0000-0000-000000000061'', '
 SELECT test.expect_error(:'ent' || $$'aa000000-0000-0000-0000-000000000012', 'X', 'x', '{"serial": "A1"}')$$, '%abstract%');
-SELECT test.expect_error(:'ent' || $$'aa000000-0000-0000-0000-000000000013', 'X', 'x', '{}')$$, '%"serial": is required%');
+SELECT test.assert(core.missing_required_attributes('aa000000-0000-0000-0000-000000000013', '{"serial": "  "}') = '{serial}',
+                   'blank text counts as not set for completeness');
 SELECT test.expect_error(:'ent' || $$'aa000000-0000-0000-0000-000000000013', 'X', 'x', '{"serial": "A1", "nope": 1}')$$, '%"nope": not defined%');
 SELECT test.expect_error(:'ent' || $$'aa000000-0000-0000-0000-000000000013', 'X', 'x', '{"serial": 5}')$$, '%"serial": expected text%');
 SELECT test.expect_error(:'ent' || $$'aa000000-0000-0000-0000-000000000013', 'X', 'x', '{"serial": "lower"}')$$, '%pattern%');
@@ -248,6 +251,17 @@ SELECT test.expect_error($$INSERT INTO core.entity_classification (tenant_id, en
 SELECT test.expect_error($$INSERT INTO core.entity_classification (tenant_id, entity_id, taxonomy_id, taxonomy_term_id) VALUES
   ('aa000000-0000-0000-0000-000000000000', 'aa000000-0000-0000-0000-000000000075', 'aa000000-0000-0000-0000-000000000031', 'aa000000-0000-0000-0000-000000000032')$$,
   '%does not apply to entity class "document"%');
+
+-- Grouping terms cannot classify records.
+RESET ROLE;
+UPDATE core.taxonomy_term SET is_selectable = false WHERE id = 'aa000000-0000-0000-0000-000000000032';
+SET ROLE core_app;
+DELETE FROM core.entity_classification WHERE entity_id = 'aa000000-0000-0000-0000-000000000071';
+SELECT test.expect_error($$INSERT INTO core.entity_classification (tenant_id, entity_id, taxonomy_id, taxonomy_term_id) VALUES
+  ('aa000000-0000-0000-0000-000000000000', 'aa000000-0000-0000-0000-000000000071', 'aa000000-0000-0000-0000-000000000031', 'aa000000-0000-0000-0000-000000000032')$$,
+  '%grouping term%');
+INSERT INTO core.entity_classification (tenant_id, entity_id, taxonomy_id, taxonomy_term_id) VALUES
+  ('aa000000-0000-0000-0000-000000000000', 'aa000000-0000-0000-0000-000000000071', 'aa000000-0000-0000-0000-000000000031', 'aa000000-0000-0000-0000-000000000033');
 
 -- Type inheritance: no cycles, no class change across parent.
 SELECT test.expect_error($$UPDATE core.entity_type SET parent_type_id = 'aa000000-0000-0000-0000-000000000013'

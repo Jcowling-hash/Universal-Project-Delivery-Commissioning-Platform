@@ -48,7 +48,7 @@ definitions:
     code: BLK
     naming: block-ref
     attributes:
-      - { key: area, label: Area, dataType: quantity, units: [ha, m2], isRequired: true }
+      - { key: area, label: Area, dataType: quantity, dimension: area, canonicalUnit: ha, isRequired: true }
       - key: soil
         label: Soil class
         dataType: option
@@ -64,20 +64,33 @@ definitions:
     abstract: true
     naming: item-tag
     workflow: item-lifecycle
+    attributeGroups:
+      - { key: identity, label: Identity, order: 1 }
+      - { key: details, label: Details, order: 2 }
     attributes:
-      - { key: block, label: Block, dataType: reference, referenceTo: location, isRequired: true }
-      - { key: installed_on, label: Installed on, dataType: date }
+      - { key: block, label: Block, dataType: reference, referenceTo: location, isRequired: true, group: identity }
+      - key: installed_on
+        label: Installed on
+        dataType: date
+        group: details
+        requiredWhen: [{ path: state, op: in, value: [installed, verified, accepted] }]
+      - { key: installed_by, label: Installed by, dataType: text, group: details }
 
   - key: tree-row
     label: Tree row
     entityClass: asset
     parent: planted-item
     code: ROW
+    aliases: [Row of trees, Planting row]
+    properties: { batchable: true, default-spacing-m: 3 }
     classifications: { work-area: planting }
     inspections: [row-planting]
+    attributeGroups:
+      - { key: planting, label: Planting, order: 3 }
     attributes:
       - key: cultivar
         label: Cultivar
+        group: planting
         dataType: option
         isRequired: true
         optionSet:
@@ -86,23 +99,31 @@ definitions:
           - { value: marsh-russet, label: Marsh Russet }
       - { key: tree_count, label: Trees, dataType: integer, isRequired: true, validation: { min: 1, max: 2000 } }
       - { key: spacing, label: Tree spacing, dataType: quantity, units: [m] , validation: { min: 0.5, max: 10 } }
-      - { key: rootstock, label: Rootstock, dataType: text, validation: { maxLength: 40 } }
+      - key: rootstock
+        label: Rootstock
+        dataType: text
+        group: planting
+        validation: { maxLength: 40 }
+        requiredWhen: [{ path: state, op: in, value: [verified, accepted] }]
 
   - key: drip-zone
     label: Drip zone
     entityClass: asset
     parent: planted-item
     code: DZ
+    naming: supplier-tag
     classifications: { work-area: irrigation }
     attributes:
       - { key: emitter_count, label: Emitters, dataType: integer, isRequired: true, validation: { min: 1 } }
-      - { key: flow_rate, label: Flow rate, dataType: quantity, units: [L/h] }
+      - { key: flow_rate, label: Flow rate, dataType: quantity, dimension: volume-flow, canonicalUnit: L/h }
+      - { key: water_temperature, label: Water temperature, dataType: quantity, dimension: temperature, canonicalUnit: degC }
 
   - key: beehive
     label: Beehive
     entityClass: asset
     parent: planted-item
     code: HIV
+    aliases: [Hive]
     classifications: { work-area: pollination }
     inspections: [hive-health]
     attributes:

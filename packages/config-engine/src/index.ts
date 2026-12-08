@@ -4,6 +4,18 @@ export { ENGINE_VERSION } from './version.js';
 export { SCHEMA_BASE_URI, SCHEMA_DIR, SCHEMA_FILES, readSchema, schemaValidators } from './schemas.js';
 export { attributeBagSchema, attributePropertySchema, attributeValueSchema, mergeAttributes, type JsonSchema } from './attributes.js';
 export { evaluateCondition, evaluateAll } from './conditions.js';
+export {
+  isUnset,
+  completenessContext,
+  missingAttributes,
+  missingRelationships,
+  type OutgoingEdge,
+  type CompletenessInput,
+  type CompletenessResult,
+  type MissingItem,
+  type ApplicableRelationshipRule,
+} from './completeness.js';
+export { UnitCatalogue, UnitError, type Quantity, type ResolvedUnit } from './units.js';
 export { getPath, canonicalJson } from './paths.js';
 export { ConfigPack, computeChecksum, type FlatTerm, type DefinitionEntry } from './pack.js';
 export { crossValidate } from './validate.js';
@@ -42,6 +54,7 @@ export {
   NamingError,
   type SequenceAllocator,
   type ParsedName,
+  type AcceptedName,
 } from './naming/scheme.js';
 export * from './workflow/machine.js';
 export * from './inspection/evaluate.js';

@@ -31,13 +31,13 @@ An entity with `project_id = NULL` is a business-level record (for example a reu
 |---|---|
 | `config_package` | Provenance: which package (key + semver + checksum) installed a row. |
 | `entity_class` | Global, platform-owned list of modules a type binds to: `project`, `asset`, `system`, `location`, `document`, `inspection`, `record`. These are software behaviours, not business categories. |
-| `entity_type` | A configurable record type. Single inheritance through `parent_type_id` (same class, no cycles). Optional workflow and naming scheme. `is_abstract` types cannot be instantiated. |
-| `attribute_definition` | Typed attribute on a type. Inherited by subtypes; a subtype can redefine a key (nearest wins). |
+| `entity_type` | A configurable record type. Single inheritance through `parent_type_id` (same class, no cycles). Optional workflow and naming scheme. `is_abstract` types cannot be instantiated. `aliases` (source vocabulary), `properties` (scalar type metadata) and `attribute_groups` come from the type's configuration. |
+| `attribute_definition` | Typed attribute on a type. Inherited by subtypes; a subtype can redefine a key (nearest wins). `group_label`/`ordinal` place it in a group; `dimension`/`canonical_unit` tie quantities to a unit set; `required_when` makes it conditionally required for completeness. |
 | `option_set`, `option_item` | Enumerations for `option` attributes. |
-| `taxonomy`, `taxonomy_term` | Hierarchical classifications (disciplines, categories, zones). Can be limited to some entity classes and to one term per entity. |
-| `relationship_type`, `relationship_rule` | Edge types with forward/inverse names, cardinality (`max_targets`, `max_sources`), and optional acyclicity. Rules restrict which type pairs an edge may connect; a rule on a parent type covers its subtypes; no rules means any pair. |
+| `taxonomy`, `taxonomy_term` | Hierarchical classifications (disciplines, categories, zones). Can be limited to some entity classes and to one term per entity. Terms carry `aliases` for source vocabulary; terms with `is_selectable = false` group others and cannot classify records. |
+| `relationship_type`, `relationship_rule` | Edge types with forward/inverse names, cardinality (`max_targets`, `max_sources`), and optional acyclicity. Rules restrict which type pairs an edge may connect; a rule on a parent type covers its subtypes; no rules means any pair. `category` groups types; `min_targets` and `required_when` on a rule feed completeness checks. |
 | `workflow_definition`, `workflow_state`, `workflow_transition` | State machines. One initial state per workflow; new records start there. |
-| `naming_scheme`, `naming_counter` | Identifier patterns and atomic counters (`core.next_sequence_value`). The pattern syntax belongs to the naming engine. |
+| `naming_scheme`, `naming_counter` | Identifier patterns and atomic counters (`core.next_sequence_value`). The pattern syntax belongs to the naming engine. `mode` is `generate`, `validate` or `preserve` (externally issued identifiers kept exactly); `unique_within` scopes uniqueness. |
 | `role` | Permission bundles. Granted through `membership` at tenant, business or project scope. |
 | `template` | Versioned content owned by engines (project structures, registers, reports, site layouts). The core stores it and does not interpret it. |
 
@@ -62,7 +62,9 @@ Projects and entities store attributes in a `jsonb` object. A trigger validates 
 | `quantity` | `{"value": number, "unit": "text"}` (unit optional) | `min`, `max` on value; `units` (allowed unit list) |
 | `json` | anything | |
 
-`is_multi` attributes are JSON arrays; each element is validated. `null`, a missing key, and an empty list all count as not set, which fails `is_required`. Unknown keys are rejected.
+`is_multi` attributes are JSON arrays; each element is validated. `null`, a missing key, and an empty list all count as not set. Unknown keys are rejected.
+
+Writes validate shape only (ADR 0004): a required attribute that is not set does not block a write. `is_required` and `required_when` define completeness, which the configuration engine checks when a record changes state. `core.missing_required_attributes(type_id, attributes)` returns the unconditionally required keys that are not set (blank text also counts as not set there).
 
 Trade-off: a JSON bag with trigger validation instead of an EAV table. Reads, writes and filtering are one row and a GIN index (`attributes @> '{"k": "v"}'`), and the type stays in Postgres. The cost is that changing a definition does not revalidate existing rows; the configuration engine must migrate data when it changes a type incompatibly.
 

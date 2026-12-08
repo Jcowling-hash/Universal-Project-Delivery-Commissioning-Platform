@@ -25,8 +25,39 @@ A document holds definitions of one kind. Files can be JSON or YAML and split ho
 | `InspectionTemplate` | Checklists with typed responses and acceptance criteria. | `schemas/inspection-template.schema.json` |
 | `Register` | Tabular views: filter, columns, sort, grouping. | `schemas/register.schema.json` |
 | `DocumentStructure` | Library/folder/list trees with metadata columns, for site provisioning. | `schemas/document-structure.schema.json` |
+| `RelationshipType` | Typed edges: readings both ways, category, cardinality, acyclicity, allowed type pairs, minimum targets for completeness. | `schemas/relationship-type.schema.json` |
+| `Role` | Permission bundles and the scopes they may be granted at. | `schemas/role.schema.json` |
+| `UnitSet` | Units grouped by dimension with linear conversion to a base unit, plus aliases for source text. | `schemas/unit-set.schema.json` |
 
 Attribute data types and their JSON shapes match the database validator (`text`, `integer`, `decimal`, `boolean`, `date`, `datetime`, `option`, `reference`, `quantity`, `json`; `isMulti` arrays; null, missing and empty list mean "not set"; unknown keys rejected).
+
+## Completeness (ADR 0004)
+
+Writes check attribute shape only, so partial records can be saved. What a record must have is checked when it changes state:
+
+* `isRequired: true`: required in every state.
+* `requiredWhen: [conditions]`: required while all conditions hold. Conditions read `{ state, attributes, record }`, where `state` is the state being entered.
+* Relationship rules with `minTargets` (and optional `requiredWhen`) require outgoing edges.
+
+A workflow transition with a `{ type: complete }` guard is refused while anything is missing:
+
+```ts
+const machine = pack.workflowFor('some-type')!;
+machine.apply(current, 'submit', {
+  actor,
+  completeness: pack.completenessChecker('some-type', { attributes, relationships: [{ type: 'located-in', targetType: 'site' }] }),
+});
+```
+
+`{ type: distinctActor, path: record.attributes.prepared_by }` refuses a transition when the actor is the principal (or one of the principals) at `path`, for separation of duties. Both guards fail closed when the context lacks what they need.
+
+## Type metadata, groups and units
+
+* `aliases` on entity types and taxonomy terms let imports map source vocabulary: `pack.resolveEntityType(class, text)`, `pack.resolveTerm(taxonomy, text)`.
+* `properties` holds scalar type-level metadata for modules and rules.
+* `attributeGroups` (inherited, ordered) and attribute `group`/`order` lay out forms and documents.
+* Quantity attributes can name a `dimension` and `canonicalUnit`. Without explicit `units` they accept every unit of the dimension. `pack.units.convert(value, from, to)` converts.
+* Taxonomy terms with `selectable: false` group other terms and cannot classify records.
 
 ## Naming token grammar
 
@@ -34,6 +65,8 @@ Attribute data types and their JSON shapes match the database validator (`text`,
 template := ( literal | token )*          "{{" and "}}" escape braces
 token    := "{" path [ ":" width ] ( "|" filter [ "(" args ")" ] )* "}"
 ```
+
+A scheme's `mode` is `generate` (default, the platform renders names), `validate` (names are supplied and must match) or `preserve` (names are issued by someone else and kept exactly as given, apart from surrounding whitespace). `scheme.accept(text)` checks a supplied name and parses it when it matches. `uniqueWithin` lists the context paths that scope uniqueness.
 
 `{seq}` is a counter allocated per scope (by default every other token's value). Filters: `upper`, `lower`, `trim`, `slug`, `alnum`, `truncate(n)`, `pad(n[,char])`, `default(text)`. Per-token `pattern`s let the engine parse existing names back into their parts.
 

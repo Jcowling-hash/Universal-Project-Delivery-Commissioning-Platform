@@ -14,6 +14,9 @@ export const DEFINITION_KINDS = [
   'InspectionTemplate',
   'Register',
   'DocumentStructure',
+  'RelationshipType',
+  'Role',
+  'UnitSet',
 ] as const;
 export type DefinitionKind = (typeof DEFINITION_KINDS)[number];
 
@@ -62,6 +65,14 @@ export interface AttributeDefinition {
   optionSet?: OptionDef[];
   referenceTo?: string;
   units?: string[];
+  /** Required for completeness while all conditions hold. */
+  requiredWhen?: Condition[];
+  group?: Key;
+  order?: number;
+  /** Quantity only: dimension declared in a UnitSet. */
+  dimension?: Key;
+  /** Quantity only: unit values are normalised to. */
+  canonicalUnit?: string;
   validation?: {
     min?: number;
     max?: number;
@@ -91,12 +102,24 @@ export interface Condition {
   value?: unknown;
 }
 
+/** Type-level metadata: scalar values keyed by property key. */
+export type PropertyBag = Record<Key, string | number | boolean>;
+
+export interface AttributeGroupDef {
+  key: Key;
+  label: string;
+  order?: number;
+}
+
 export interface EntityTypeDef {
   key: Key;
   label: string;
   description?: string;
   entityClass: string;
   code?: string;
+  aliases?: string[];
+  properties?: PropertyBag;
+  attributeGroups?: AttributeGroupDef[];
   parent?: Key;
   abstract?: boolean;
   classifications?: Record<Key, Key>;
@@ -118,6 +141,10 @@ export interface TaxonomyTerm {
   description?: string;
   deprecated?: boolean;
   children?: TaxonomyTerm[];
+  aliases?: string[];
+  /** false for grouping terms records may not be classified with. Default true. */
+  selectable?: boolean;
+  properties?: PropertyBag;
 }
 
 export interface TaxonomyDef {
@@ -135,7 +162,13 @@ export interface NamingSchemeDef {
   tokens?: Record<Path, { pattern?: string; required?: boolean }>;
   sequence?: { scope?: Path[]; start?: number };
   maxLength?: number;
+  /** generate (default): rendered by the platform. validate: supplied, must match. preserve: supplied, kept exactly. */
+  mode?: NamingMode;
+  /** Context paths scoping uniqueness; empty means tenant-wide. */
+  uniqueWithin?: Path[];
 }
+
+export type NamingMode = 'generate' | 'validate' | 'preserve';
 
 export type StateCategory = 'not_started' | 'in_progress' | 'on_hold' | 'complete' | 'cancelled';
 
@@ -149,7 +182,9 @@ export interface WorkflowStateDef {
 
 export type GuardDef =
   | { type: 'role'; anyOf: string[]; message?: string }
-  | { type: 'condition'; condition: Condition; message?: string };
+  | { type: 'condition'; condition: Condition; message?: string }
+  | { type: 'complete'; message?: string }
+  | { type: 'distinctActor'; path: Path; message?: string };
 
 export interface WorkflowTransitionDef {
   key: Key;
@@ -238,6 +273,59 @@ export interface DocumentStructureDef {
   nodes: DocumentNodeDef[];
 }
 
+export interface RelationshipRuleDef {
+  source: Key;
+  target: Key;
+  minTargets?: number;
+  requiredWhen?: Condition[];
+}
+
+export interface RelationshipTypeDef {
+  key: Key;
+  label: string;
+  inverseLabel: string;
+  description?: string;
+  category?: Key;
+  maxTargets?: 'one' | 'many';
+  maxSources?: 'one' | 'many';
+  acyclic?: boolean;
+  attributes?: AttributeDefinition[];
+  rules?: RelationshipRuleDef[];
+}
+
+export type RoleScope = 'tenant' | 'business' | 'project';
+
+export interface RoleDef {
+  key: Key;
+  label: string;
+  description?: string;
+  permissions?: string[];
+  scopes?: RoleScope[];
+}
+
+export interface UnitDef {
+  symbol: string;
+  label: string;
+  /** base = value * factor + offset */
+  factor: number;
+  offset?: number;
+  aliases?: string[];
+}
+
+export interface UnitDimensionDef {
+  key: Key;
+  label: string;
+  baseUnit: string;
+  units: UnitDef[];
+}
+
+export interface UnitSetDef {
+  key: Key;
+  label: string;
+  description?: string;
+  dimensions: UnitDimensionDef[];
+}
+
 export interface DefinitionByKind {
   EntityType: EntityTypeDef;
   Taxonomy: TaxonomyDef;
@@ -246,4 +334,7 @@ export interface DefinitionByKind {
   InspectionTemplate: InspectionTemplateDef;
   Register: RegisterDef;
   DocumentStructure: DocumentStructureDef;
+  RelationshipType: RelationshipTypeDef;
+  Role: RoleDef;
+  UnitSet: UnitSetDef;
 }

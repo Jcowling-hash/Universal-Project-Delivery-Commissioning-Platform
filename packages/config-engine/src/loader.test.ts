@@ -11,8 +11,8 @@ const codes = (r: { issues: { code: string }[] }) => r.issues.map((i) => i.code)
 describe('schemas', () => {
   it('compiles every schema file', () => {
     const v = schemaValidators();
-    expect(Object.keys(v.definition)).toHaveLength(7);
-    expect(readdirSync(SCHEMA_DIR).filter((f) => f.endsWith('.schema.json'))).toHaveLength(10);
+    expect(Object.keys(v.definition)).toHaveLength(10);
+    expect(readdirSync(SCHEMA_DIR).filter((f) => f.endsWith('.schema.json'))).toHaveLength(13);
   });
 });
 

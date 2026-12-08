@@ -38,10 +38,17 @@ export function crossValidate(pack: ConfigPack): ValidationIssue[] {
   for (const tax of pack.list('Taxonomy')) {
     const seen = new Set<string>();
     const codes = new Map<string, string>();
+    const aliases = new Map<string, string>();
     const walk = (terms: TaxonomyTerm[], loc: string) =>
       terms.forEach((t, i) => {
         if (seen.has(t.key)) push('error', 'taxonomy.duplicate_term', `Duplicate term key "${t.key}"`, 'Taxonomy', tax.key, `${loc}/${i}`);
         seen.add(t.key);
+        for (const alias of t.aliases ?? []) {
+          const norm = alias.trim().toLowerCase();
+          const prior = aliases.get(norm);
+          if (prior && prior !== t.key) push('error', 'taxonomy.duplicate_alias', `Alias "${alias}" used by "${prior}" and "${t.key}"`, 'Taxonomy', tax.key, `${loc}/${i}`);
+          aliases.set(norm, t.key);
+        }
         if (t.code) {
           const prior = codes.get(t.code);
           if (prior) push('error', 'taxonomy.duplicate_code', `Code "${t.code}" used by "${prior}" and "${t.key}"`, 'Taxonomy', tax.key, `${loc}/${i}`);
@@ -79,6 +86,21 @@ export function crossValidate(pack: ConfigPack): ValidationIssue[] {
       if (a.default !== undefined && a.dataType === 'option' && !a.optionSet?.some((o) => o.value === a.default)) {
         push('error', 'attribute.default', `Default "${String(a.default)}" is not in the optionSet of "${a.key}"`, kind, key, at);
       }
+      if (a.isRequired && a.requiredWhen) {
+        push('warning', 'attribute.required_both', `"${a.key}" sets isRequired, so requiredWhen has no effect`, kind, key, at);
+      }
+      if (a.dimension !== undefined) {
+        if (!pack.units.hasDimension(a.dimension)) {
+          push('error', 'ref.unknown_dimension', `"${a.key}" references unknown dimension "${a.dimension}"`, kind, key, at);
+        } else {
+          const symbols = new Set(pack.units.symbols(a.dimension));
+          for (const u of [...(a.units ?? []), ...(a.canonicalUnit ? [a.canonicalUnit] : [])]) {
+            if (!symbols.has(u)) push('error', 'attribute.unit_dimension', `Unit "${u}" on "${a.key}" is not in dimension "${a.dimension}"`, kind, key, at);
+          }
+        }
+      } else if (a.canonicalUnit !== undefined && a.units?.length && !a.units.includes(a.canonicalUnit)) {
+        push('error', 'attribute.canonical_unit', `canonicalUnit "${a.canonicalUnit}" is not one of the units of "${a.key}"`, kind, key, at);
+      }
     });
   };
 
@@ -95,6 +117,9 @@ export function crossValidate(pack: ConfigPack): ValidationIssue[] {
     for (const [tax, term] of Object.entries(t.classifications ?? {})) {
       if (!pack.has('Taxonomy', tax)) push('error', 'ref.unknown', `References unknown Taxonomy "${tax}"`, K, t.key, `/classifications/${tax}`);
       else if (!pack.terms(tax).has(term)) push('error', 'ref.unknown_term', `Taxonomy "${tax}" has no term "${term}"`, K, t.key, `/classifications/${tax}`);
+      else if (pack.term(tax, term).selectable === false) {
+        push('error', 'taxonomy.not_selectable', `Term "${term}" of "${tax}" is a grouping term and cannot classify records`, K, t.key, `/classifications/${tax}`);
+      }
     }
     for (const [tax, terms] of Object.entries(t.taxonomies ?? {})) {
       if (!pack.has('Taxonomy', tax)) {
@@ -124,6 +149,14 @@ export function crossValidate(pack: ConfigPack): ValidationIssue[] {
       }
     }
     checkAttributes(t.attributes, K, t.key, '/attributes');
+    const ownGroups = t.attributeGroups?.map((g) => g.key) ?? [];
+    if (new Set(ownGroups).size !== ownGroups.length) push('error', 'entity_type.duplicate_group', 'Duplicate attribute group keys', K, t.key, '/attributeGroups');
+    const groups = new Set(pack.effectiveAttributeGroups(t.key).map((g) => g.key));
+    t.attributes?.forEach((a, i) => {
+      if (a.group !== undefined && !groups.has(a.group)) {
+        push('error', 'attribute.unknown_group', `"${a.key}" is in undeclared attribute group "${a.group}"`, K, t.key, `/attributes/${i}`);
+      }
+    });
     const phases = t.phases?.map((p) => p.key) ?? [];
     if (new Set(phases).size !== phases.length) push('error', 'entity_type.duplicate_phase', 'Duplicate phase keys', K, t.key, '/phases');
   }
@@ -137,6 +170,22 @@ export function crossValidate(pack: ConfigPack): ValidationIssue[] {
     codeIndex.set(id, t.key);
   }
 
+  // Names (key, label, code, aliases) must resolve to one concrete type per class, for imports.
+  const nameIndex = new Map<string, string>();
+  for (const t of pack.list('EntityType')) {
+    if (t.abstract) continue;
+    const names = new Set([t.key, t.label, t.code, ...(t.aliases ?? [])].filter((n): n is string => !!n).map((n) => n.trim().toLowerCase()));
+    for (const n of names) {
+      const id = `${t.entityClass}:${n}`;
+      const prior = nameIndex.get(id);
+      if (prior && prior !== t.key) {
+        const severity = t.aliases?.some((a) => a.trim().toLowerCase() === n) ? 'error' : 'warning';
+        push(severity, 'entity_type.ambiguous_name', `"${n}" names both "${prior}" and "${t.key}" in entityClass "${t.entityClass}"`, 'EntityType', t.key, '/aliases');
+      }
+      nameIndex.set(id, t.key);
+    }
+  }
+
   // ---- NamingScheme --------------------------------------------------------
   for (const n of pack.list('NamingScheme')) {
     try {
@@ -145,6 +194,9 @@ export function crossValidate(pack: ConfigPack): ValidationIssue[] {
       if (e instanceof NamingSyntaxError || e instanceof NamingError) {
         push('error', 'naming.invalid', e.message, 'NamingScheme', n.key, '/template');
       } else throw e;
+    }
+    if ((n.mode ?? 'generate') !== 'generate' && /\{seq[:|}]/.test(n.template)) {
+      push('warning', 'naming.sequence_unused', `{seq} is never allocated in ${n.mode} mode`, 'NamingScheme', n.key, '/template');
     }
     for (const [path, constraint] of Object.entries(n.tokens ?? {})) {
       if (!constraint.pattern) continue;
@@ -165,8 +217,18 @@ export function crossValidate(pack: ConfigPack): ValidationIssue[] {
   }
 
   // ---- Workflow ------------------------------------------------------------
+  const roleKeys = new Set(pack.list('Role').map((r) => r.key));
   for (const w of pack.list('Workflow')) {
     for (const r of analyseWorkflow(w)) push(r.severity, r.code, r.message, 'Workflow', w.key);
+    if (roleKeys.size === 0) continue;
+    w.transitions.forEach((t, ti) =>
+      t.guards?.forEach((g, gi) => {
+        if (g.type !== 'role') return;
+        for (const role of g.anyOf) {
+          if (!roleKeys.has(role)) push('warning', 'ref.unknown_role', `Guard names role "${role}", which this pack does not define`, 'Workflow', w.key, `/transitions/${ti}/guards/${gi}`);
+        }
+      }),
+    );
   }
 
   // ---- InspectionTemplate --------------------------------------------------
@@ -240,6 +302,63 @@ export function crossValidate(pack: ConfigPack): ValidationIssue[] {
       });
     };
     walk(d.nodes, '/nodes');
+  }
+
+  // ---- RelationshipType ------------------------------------------------------
+  for (const r of pack.list('RelationshipType')) {
+    const K = 'RelationshipType' as const;
+    checkAttributes(r.attributes, K, r.key, '/attributes');
+    const pairs = new Set<string>();
+    r.rules?.forEach((rule, i) => {
+      const at = `/rules/${i}`;
+      ref(K, r.key, 'EntityType', rule.source, `${at}/source`);
+      ref(K, r.key, 'EntityType', rule.target, `${at}/target`);
+      const pair = `${rule.source}>${rule.target}`;
+      if (pairs.has(pair)) push('error', 'relationship.duplicate_rule', `Duplicate rule ${rule.source} -> ${rule.target}`, K, r.key, at);
+      pairs.add(pair);
+      if ((rule.minTargets ?? 0) > 1 && r.maxTargets === 'one') {
+        push('error', 'relationship.min_exceeds_max', `minTargets ${rule.minTargets} but maxTargets is one`, K, r.key, at);
+      }
+      if (rule.requiredWhen && !rule.minTargets) push('warning', 'relationship.required_when_unused', 'requiredWhen has no effect without minTargets', K, r.key, at);
+      if (r.acyclic && rule.source !== rule.target) {
+        const src = pack.find('EntityType', rule.source);
+        const tgt = pack.find('EntityType', rule.target);
+        if (src && tgt && src.entityClass !== tgt.entityClass) {
+          push('warning', 'relationship.acyclic_cross_class', 'Acyclic relationship joins different entity classes; cycles are only possible within one class', K, r.key, at);
+        }
+      }
+    });
+  }
+
+  // ---- UnitSet ---------------------------------------------------------------
+  const dimensionOwner = new Map<string, string>();
+  const symbolOwner = new Map<string, string>();
+  const aliasOwner = new Map<string, string>();
+  for (const u of pack.list('UnitSet')) {
+    const K = 'UnitSet' as const;
+    u.dimensions.forEach((d, di) => {
+      const at = `/dimensions/${di}`;
+      const priorDim = dimensionOwner.get(d.key);
+      if (priorDim) push('error', 'unit.duplicate_dimension', `Dimension "${d.key}" is also defined in UnitSet "${priorDim}"`, K, u.key, at);
+      dimensionOwner.set(d.key, u.key);
+      const base = d.units.find((x) => x.symbol === d.baseUnit);
+      if (!base) push('error', 'unit.unknown_base', `Base unit "${d.baseUnit}" is not a unit of "${d.key}"`, K, u.key, `${at}/baseUnit`);
+      else if (base.factor !== 1 || (base.offset ?? 0) !== 0) {
+        push('error', 'unit.base_not_identity', `Base unit "${d.baseUnit}" must have factor 1 and offset 0`, K, u.key, `${at}/baseUnit`);
+      }
+      d.units.forEach((x, xi) => {
+        const loc = `${at}/units/${xi}`;
+        const priorSym = symbolOwner.get(x.symbol);
+        if (priorSym) push('error', 'unit.duplicate_symbol', `Unit "${x.symbol}" is already defined in dimension "${priorSym}"`, K, u.key, loc);
+        symbolOwner.set(x.symbol, d.key);
+        for (const alias of [x.symbol, ...(x.aliases ?? [])]) {
+          const norm = alias.trim().toLowerCase();
+          const prior = aliasOwner.get(norm);
+          if (prior && prior !== x.symbol) push('error', 'unit.ambiguous_alias', `"${alias}" names both "${prior}" and "${x.symbol}"`, K, u.key, loc);
+          aliasOwner.set(norm, x.symbol);
+        }
+      });
+    });
   }
 
   return issues;

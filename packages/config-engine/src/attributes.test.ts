@@ -10,6 +10,7 @@ describe('entity type inheritance', () => {
     expect(pack.effectiveAttributes('tree-row').map((a) => a.key)).toEqual([
       'block',
       'installed_on',
+      'installed_by',
       'cultivar',
       'tree_count',
       'spacing',
@@ -40,10 +41,11 @@ describe('attribute validation (matches database rules)', () => {
     expect(ok('tree-row', { block: BLOCK, cultivar: 'copperbell', tree_count: 120, spacing: { value: 1.5, unit: 'm' }, installed_on: '2026-08-01' })).toBe(true);
   });
 
-  it('treats null and missing as not set', () => {
+  it('treats null and missing as not set, and accepts them on write (completeness is checked at state changes)', () => {
     expect(ok('tree-row', { block: BLOCK, cultivar: 'copperbell', tree_count: 1, rootstock: null })).toBe(true);
-    expect(ok('tree-row', { block: BLOCK, cultivar: null, tree_count: 1 })).toBe(false);
-    expect(ok('tree-row', { block: BLOCK, tree_count: 1 })).toBe(false);
+    expect(ok('tree-row', { block: BLOCK, cultivar: null, tree_count: 1 })).toBe(true);
+    expect(ok('tree-row', { block: BLOCK, tree_count: 1 })).toBe(true);
+    expect(pack.completeness('tree-row', { attributes: { block: BLOCK, tree_count: 1 } }).missing.map((m) => m.key)).toEqual(['cultivar']);
   });
 
   it('treats an empty list as not set', () => {
@@ -73,7 +75,7 @@ describe('attribute validation (matches database rules)', () => {
 
   it('exposes the JSON Schema for persistence', () => {
     const schema = pack.attributeSchema('tree-row');
-    expect(schema['required']).toEqual(['block', 'cultivar', 'tree_count']);
+    expect(schema['required']).toBeUndefined();
     expect(schema['additionalProperties']).toBe(false);
   });
 });

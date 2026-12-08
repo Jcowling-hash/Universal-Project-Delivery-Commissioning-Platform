@@ -29,12 +29,25 @@
       "additionalProperties": false,
       "properties": {
         "scope": {
-          "type": "array", "uniqueItems": true, "items": { "$ref": "common.schema.json#/$defs/path" },
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "common.schema.json#/$defs/path" },
           "description": "Token paths whose rendered values partition the counter. Defaults to every non-sequence token."
         },
         "start": { "type": "integer", "minimum": 0, "default": 1 }
       }
     },
-    "maxLength": { "type": "integer", "minimum": 1, "maximum": 512 }
+    "maxLength": { "type": "integer", "minimum": 1, "maximum": 512 },
+    "mode": {
+      "enum": ["generate", "validate", "preserve"],
+      "default": "generate",
+      "description": "generate: the platform renders names from the template. validate: names are supplied and must match the template. preserve: names are supplied by an external party and kept exactly (only surrounding whitespace is trimmed); the template documents the expected form and is used for parsing when it matches."
+    },
+    "uniqueWithin": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "$ref": "common.schema.json#/$defs/path" },
+      "description": "Context paths that scope uniqueness (for example project.id). Empty means unique across the tenant."
+    }
   }
 }

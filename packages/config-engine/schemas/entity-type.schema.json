@@ -12,7 +12,10 @@
     "description": { "$ref": "common.schema.json#/$defs/description" },
     "entityClass": { "$ref": "common.schema.json#/$defs/entityClass" },
     "code": { "$ref": "common.schema.json#/$defs/code" },
-    "parent": { "$ref": "common.schema.json#/$defs/key", "description": "Key of the parent EntityType. Must share the same entityClass." },
+    "parent": {
+      "$ref": "common.schema.json#/$defs/key",
+      "description": "Key of the parent EntityType. Must share the same entityClass."
+    },
     "abstract": { "type": "boolean", "default": false, "description": "Abstract types exist only to be inherited from." },
     "classifications": {
       "type": "object",
@@ -33,10 +36,15 @@
     },
     "attributes": { "$ref": "common.schema.json#/$defs/attributeList" },
     "naming": { "$ref": "common.schema.json#/$defs/key", "description": "NamingScheme key used to name records of this type." },
-    "workflow": { "$ref": "common.schema.json#/$defs/key", "description": "Workflow key governing the lifecycle of records of this type." },
+    "workflow": {
+      "$ref": "common.schema.json#/$defs/key",
+      "description": "Workflow key governing the lifecycle of records of this type."
+    },
     "inspections": { "type": "array", "uniqueItems": true, "items": { "$ref": "common.schema.json#/$defs/key" } },
     "allowedChildren": {
-      "type": "array", "uniqueItems": true, "items": { "$ref": "common.schema.json#/$defs/key" },
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "$ref": "common.schema.json#/$defs/key" },
       "description": "EntityType keys that may be created inside a record of this type."
     },
     "registers": { "type": "array", "uniqueItems": true, "items": { "$ref": "common.schema.json#/$defs/key" } },
@@ -51,6 +59,22 @@
           "key": { "$ref": "common.schema.json#/$defs/key" },
           "label": { "$ref": "common.schema.json#/$defs/label" },
           "description": { "$ref": "common.schema.json#/$defs/description" }
+        }
+      }
+    },
+    "aliases": { "$ref": "common.schema.json#/$defs/aliases" },
+    "properties": { "$ref": "common.schema.json#/$defs/properties" },
+    "attributeGroups": {
+      "type": "array",
+      "description": "Groups (sections) for attributes. Subtypes inherit and may add groups.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["key", "label"],
+        "properties": {
+          "key": { "$ref": "common.schema.json#/$defs/key" },
+          "label": { "$ref": "common.schema.json#/$defs/label" },
+          "order": { "type": "integer" }
         }
       }
     }

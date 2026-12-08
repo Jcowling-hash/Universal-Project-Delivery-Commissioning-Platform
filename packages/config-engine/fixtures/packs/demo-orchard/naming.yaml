@@ -40,3 +40,14 @@ definitions:
     tokens:
       project.ref: { pattern: "[A-Z]{2,5}-[A-Z]{2}\\d{3}" }
       doc.kind: { pattern: "[A-Z]{1,4}" }
+
+  - key: supplier-tag
+    label: Supplier tag
+    description: Tags issued by the irrigation supplier. Kept exactly as issued.
+    mode: preserve
+    template: "{supplier.prefix}-{number}"
+    tokens:
+      supplier.prefix: { pattern: "[A-Z]{2,4}" }
+      number: { pattern: "\\d+" }
+    uniqueWithin: [project.id]
+    maxLength: 30

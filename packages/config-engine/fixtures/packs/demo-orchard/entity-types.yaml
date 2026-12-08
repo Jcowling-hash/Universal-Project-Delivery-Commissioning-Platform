@@ -1,0 +1,143 @@
+kind: EntityType
+definitions:
+  # ---- Projects -----------------------------------------------------------
+  - key: orchard-establishment
+    label: Orchard establishment
+    entityClass: project
+    code: OE
+    naming: project-ref
+    workflow: project-lifecycle
+    documentStructure: orchard-docs
+    registers: [row-register, hive-register, inspection-register]
+    taxonomies:
+      work-area: "*"
+      soil-class: "*"
+    allowedChildren: [orchard-block, tree-row, drip-zone, beehive, orchard-inspection, orchard-document]
+    phases:
+      - { key: groundwork, label: Groundwork }
+      - { key: planting, label: Planting }
+      - { key: establishment, label: Establishment }
+      - { key: handover, label: Handover }
+    attributes:
+      - { key: client_name, label: Client name, dataType: text, isRequired: true, validation: { maxLength: 120 } }
+      - { key: planted_area, label: Planted area, dataType: quantity, units: [ha], validation: { min: 0 } }
+      - key: season
+        label: Planting season
+        dataType: option
+        isRequired: true
+        optionSet:
+          - { value: autumn, label: Autumn }
+          - { value: winter, label: Winter }
+          - { value: spring, label: Spring }
+
+  - key: block-replant
+    label: Block replant
+    entityClass: project
+    code: BR
+    parent: orchard-establishment
+    taxonomies:
+      work-area: [horticulture, planting, irrigation]
+    registers: [row-register, inspection-register]
+    attributes:
+      - { key: removed_rows, label: Rows removed, dataType: integer, validation: { min: 0 } }
+
+  # ---- Locations --------------------------------------------------------------
+  - key: orchard-block
+    label: Orchard block
+    entityClass: location
+    code: BLK
+    naming: block-ref
+    attributes:
+      - { key: area, label: Area, dataType: quantity, units: [ha, m2], isRequired: true }
+      - key: soil
+        label: Soil class
+        dataType: option
+        optionSet:
+          - { value: loam, label: Loam }
+          - { value: clay-loam, label: Clay loam }
+          - { value: sandy-loam, label: Sandy loam }
+
+  # ---- Tracked items -----------------------------------------------------------
+  - key: planted-item
+    label: Planted item
+    entityClass: asset
+    abstract: true
+    naming: item-tag
+    workflow: item-lifecycle
+    attributes:
+      - { key: block, label: Block, dataType: reference, referenceTo: location, isRequired: true }
+      - { key: installed_on, label: Installed on, dataType: date }
+
+  - key: tree-row
+    label: Tree row
+    entityClass: asset
+    parent: planted-item
+    code: ROW
+    classifications: { work-area: planting }
+    inspections: [row-planting]
+    attributes:
+      - key: cultivar
+        label: Cultivar
+        dataType: option
+        isRequired: true
+        optionSet:
+          - { value: copperbell, label: Copperbell }
+          - { value: winter-gold, label: Winter Gold }
+          - { value: marsh-russet, label: Marsh Russet }
+      - { key: tree_count, label: Trees, dataType: integer, isRequired: true, validation: { min: 1, max: 2000 } }
+      - { key: spacing, label: Tree spacing, dataType: quantity, units: [m] , validation: { min: 0.5, max: 10 } }
+      - { key: rootstock, label: Rootstock, dataType: text, validation: { maxLength: 40 } }
+
+  - key: drip-zone
+    label: Drip zone
+    entityClass: asset
+    parent: planted-item
+    code: DZ
+    classifications: { work-area: irrigation }
+    attributes:
+      - { key: emitter_count, label: Emitters, dataType: integer, isRequired: true, validation: { min: 1 } }
+      - { key: flow_rate, label: Flow rate, dataType: quantity, units: [L/h] }
+
+  - key: beehive
+    label: Beehive
+    entityClass: asset
+    parent: planted-item
+    code: HIV
+    classifications: { work-area: pollination }
+    inspections: [hive-health]
+    attributes:
+      - key: colony_strength
+        label: Colony strength
+        dataType: option
+        optionSet:
+          - { value: weak, label: Weak }
+          - { value: moderate, label: Moderate }
+          - { value: strong, label: Strong }
+      - { key: queen_marked, label: Queen marked, dataType: boolean, default: false }
+      - { key: tags, label: Tags, dataType: text, isMulti: true }
+
+  # ---- Inspections and documents -------------------------------------------
+  - key: orchard-inspection
+    label: Orchard inspection
+    entityClass: inspection
+    code: INS
+    naming: inspection-ref
+    workflow: inspection-lifecycle
+    attributes:
+      - { key: template, label: Template, dataType: text, isRequired: true }
+      - { key: target, label: Inspected item, dataType: reference, referenceTo: asset, isRequired: true }
+
+  - key: orchard-document
+    label: Orchard document
+    entityClass: document
+    code: DOC
+    naming: document-number
+    attributes:
+      - key: doc_kind
+        label: Document kind
+        dataType: option
+        isRequired: true
+        optionSet:
+          - { value: plan, label: Plan }
+          - { value: report, label: Report }
+          - { value: certificate, label: Certificate }

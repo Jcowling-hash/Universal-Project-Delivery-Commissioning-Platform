@@ -1,0 +1,20 @@
+kind: Taxonomy
+definitions:
+  - key: work-area
+    label: Work area
+    description: Areas of work used to group records and to build reference numbers.
+    terms:
+      - key: horticulture
+        label: Horticulture
+        code: HRT
+        children:
+          - { key: planting, label: Planting, code: PLT }
+          - { key: pruning, label: Pruning and training, code: PRN }
+      - { key: irrigation, label: Irrigation, code: IRR }
+      - { key: pollination, label: Pollination, code: POL }
+  - key: soil-class
+    label: Soil class
+    terms:
+      - { key: loam, label: Loam }
+      - { key: clay-loam, label: Clay loam }
+      - { key: sandy-loam, label: Sandy loam }

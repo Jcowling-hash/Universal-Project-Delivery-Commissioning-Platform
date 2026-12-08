@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.platform.local/config/v1/document-structure.schema.json",
+  "title": "DocumentStructure definition",
+  "description": "A tree of document containers (libraries, folders, lists) provisioned for a record, with optional metadata columns.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["key", "label", "nodes"],
+  "properties": {
+    "key": { "$ref": "common.schema.json#/$defs/key" },
+    "label": { "$ref": "common.schema.json#/$defs/label" },
+    "description": { "$ref": "common.schema.json#/$defs/description" },
+    "nodes": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/node" } }
+  },
+  "$defs": {
+    "node": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key", "label", "type"],
+      "properties": {
+        "key": { "$ref": "common.schema.json#/$defs/key" },
+        "label": { "$ref": "common.schema.json#/$defs/label", "description": "Display name. May contain naming tokens, e.g. \"{project.code} Plans\"." },
+        "type": { "enum": ["library", "folder", "list"] },
+        "description": { "$ref": "common.schema.json#/$defs/description" },
+        "metadata": { "$ref": "common.schema.json#/$defs/attributeList" },
+        "children": { "type": "array", "items": { "$ref": "#/$defs/node" } }
+      }
+    }
+  }
+}

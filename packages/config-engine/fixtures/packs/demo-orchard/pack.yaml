@@ -1,0 +1,19 @@
+# Synthetic demonstration pack. Fictional business, fictional domain.
+# Used as a test fixture to prove the engine carries no domain assumptions.
+id: demo.fernhollow-orchards
+version: 1.0.0
+name: Fernhollow Orchards (synthetic demo)
+description: >
+  A fictional orchard-establishment business. Projects plant new orchard blocks,
+  track tree rows, drip zones and beehives, and run planting and hive inspections.
+engine: ">=1.0.0 <2.0.0"
+documents:
+  - taxonomies.yaml
+  - entity-types.yaml
+  - naming.yaml
+  - workflows.yaml
+  - inspections.yaml
+  - registers.yaml
+  - document-structures.yaml
+metadata:
+  synthetic: true

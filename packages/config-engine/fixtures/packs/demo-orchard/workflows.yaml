@@ -1,0 +1,85 @@
+kind: Workflow
+definitions:
+  - key: project-lifecycle
+    label: Project lifecycle
+    initialState: proposed
+    states:
+      - { key: proposed, label: Proposed, category: not_started }
+      - { key: approved, label: Approved, category: not_started }
+      - { key: underway, label: Underway, category: in_progress }
+      - { key: paused, label: Paused, category: on_hold }
+      - { key: handed-over, label: Handed over, category: complete }
+      - { key: closed, label: Closed, category: complete, terminal: true }
+      - { key: withdrawn, label: Withdrawn, category: cancelled, terminal: true }
+    transitions:
+      - key: approve
+        label: Approve
+        from: [proposed]
+        to: approved
+        guards:
+          - { type: role, anyOf: [estate-manager] }
+      - { key: start, label: Start work, from: [approved, paused], to: underway }
+      - { key: pause, label: Pause, from: [underway], to: paused, requiresComment: true }
+      - key: hand-over
+        label: Hand over
+        from: [underway]
+        to: handed-over
+        guards:
+          - type: condition
+            condition: { path: record.open_items, op: equals, value: 0 }
+            message: All items must be accepted before handover
+      - { key: close, label: Close, from: [handed-over], to: closed }
+      - { key: withdraw, label: Withdraw, from: "*", to: withdrawn, requiresComment: true }
+
+  - key: item-lifecycle
+    label: Item lifecycle
+    initialState: planned
+    states:
+      - { key: planned, label: Planned, category: not_started }
+      - { key: installed, label: Installed, category: in_progress }
+      - { key: verified, label: Verified, category: in_progress }
+      - { key: accepted, label: Accepted, category: complete, terminal: true }
+      - { key: removed, label: Removed, category: cancelled, terminal: true }
+    transitions:
+      - { key: install, label: Mark installed, from: [planned], to: installed }
+      - key: verify
+        label: Verify
+        from: [installed]
+        to: verified
+        guards:
+          - type: condition
+            condition: { path: record.inspection_outcome, op: equals, value: pass }
+            message: A passing inspection is required
+      - { key: reject, label: Send back, from: [verified], to: installed, requiresComment: true }
+      - key: accept
+        label: Accept
+        from: [verified]
+        to: accepted
+        guards:
+          - { type: role, anyOf: [estate-manager, client-rep] }
+      - { key: remove, label: Remove, from: "*", to: removed, requiresComment: true }
+
+  - key: inspection-lifecycle
+    label: Inspection lifecycle
+    initialState: draft
+    states:
+      - { key: draft, label: Draft, category: in_progress }
+      - { key: submitted, label: Submitted, category: in_progress }
+      - { key: returned, label: Returned, category: on_hold }
+      - { key: reviewed, label: Reviewed, category: complete, terminal: true }
+    transitions:
+      - key: submit
+        label: Submit
+        from: [draft, returned]
+        to: submitted
+        guards:
+          - type: condition
+            condition: { path: record.outcome, op: in, value: [pass, fail] }
+            message: Every required item must be answered
+      - { key: return, label: Return, from: [submitted], to: returned, requiresComment: true }
+      - key: review
+        label: Mark reviewed
+        from: [submitted]
+        to: reviewed
+        guards:
+          - { type: role, anyOf: [estate-manager] }

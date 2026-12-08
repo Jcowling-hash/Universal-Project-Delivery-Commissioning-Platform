@@ -9,6 +9,7 @@ import {
   type CompletenessResult,
 } from './completeness.js';
 import { UnitCatalogue } from './units.js';
+import { RuleSet } from './rules/rules.js';
 import { compileNamingScheme, type CompiledNamingScheme } from './naming/scheme.js';
 import { canonicalJson } from './paths.js';
 import { createAjv, describeAjvErrors } from './schemas.js';
@@ -60,6 +61,7 @@ export class ConfigPack {
   private readonly termCache = new Map<string, Map<string, FlatTerm>>();
   private ajv: ReturnType<typeof createAjv> | undefined;
   private unitCatalogue: UnitCatalogue | undefined;
+  private ruleSet: RuleSet | undefined;
 
   constructor(manifest: PackManifest, store: Store) {
     this.manifest = manifest;
@@ -209,6 +211,14 @@ export class ConfigPack {
         !t.abstract &&
         [t.key, t.label, t.code, ...(t.aliases ?? [])].some((n) => n !== undefined && n.toLowerCase() === needle),
     );
+  }
+
+  // ---- Rules -----------------------------------------------------------------
+
+  /** The pack's rules, compiled on first use. */
+  get rules(): RuleSet {
+    this.ruleSet ??= new RuleSet(new Map(this.list('Rule').map((r) => [r.key, r])));
+    return this.ruleSet;
   }
 
   // ---- Units ---------------------------------------------------------------

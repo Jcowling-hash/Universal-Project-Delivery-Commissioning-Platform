@@ -18,5 +18,6 @@ documents:
   - units.yaml
   - relationships.yaml
   - roles.yaml
+  - rules.yaml
 metadata:
   synthetic: true

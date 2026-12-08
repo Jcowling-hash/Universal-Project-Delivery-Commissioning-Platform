@@ -1,0 +1,163 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.platform.local/config/v1/rule.schema.json",
+  "title": "Rule definition",
+  "description": "A deterministic calculation or classification. Either expression (computes a value) or bands (first band whose condition holds gives the outcome).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["key", "label", "inputs"],
+  "properties": {
+    "key": { "$ref": "common.schema.json#/$defs/key" },
+    "label": { "$ref": "common.schema.json#/$defs/label" },
+    "description": { "$ref": "common.schema.json#/$defs/description" },
+    "basis": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "Where the rule comes from (a standard, a contract clause, a manufacturer document)."
+    },
+    "inputs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["key", "label", "type"],
+        "properties": {
+          "key": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$",
+            "maxLength": 64,
+            "description": "Name usable inside expressions (lower case, digits, underscores)."
+          },
+          "label": { "$ref": "common.schema.json#/$defs/label" },
+          "type": { "enum": ["number", "text", "boolean"] },
+          "unit": { "type": "string", "maxLength": 32 },
+          "required": {
+            "type": "boolean",
+            "default": true,
+            "description": "false lets the input be blank (null); guards usually handle that."
+          },
+          "min": { "type": "number" },
+          "max": { "type": "number" },
+          "nonZero": { "type": "boolean", "default": false }
+        }
+      }
+    },
+    "parameters": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["key", "label", "value"],
+        "properties": {
+          "key": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$",
+            "maxLength": 64,
+            "description": "Name usable inside expressions (lower case, digits, underscores)."
+          },
+          "label": { "$ref": "common.schema.json#/$defs/label" },
+          "value": { "type": ["number", "string", "boolean"] },
+          "unit": { "type": "string", "maxLength": 32 },
+          "override": {
+            "enum": ["none", "any", "decrease", "increase"],
+            "default": "none",
+            "description": "Whether a project may change the value: never, freely, only lower it, or only raise it."
+          }
+        }
+      }
+    },
+    "let": {
+      "type": "array",
+      "description": "Named intermediate values, evaluated in order.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["key", "expression"],
+        "properties": {
+          "key": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$",
+            "maxLength": 64,
+            "description": "Name usable inside expressions (lower case, digits, underscores)."
+          },
+          "expression": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "description": "Expression in the rule language (see the config-engine README)."
+          }
+        }
+      }
+    },
+    "guards": {
+      "type": "array",
+      "description": "Checked in order before the rule body. The first whose condition holds ends evaluation with its outcome.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["when", "outcome"],
+        "properties": {
+          "when": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "description": "Expression in the rule language (see the config-engine README)."
+          },
+          "outcome": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$", "maxLength": 64 },
+          "message": { "type": "string", "maxLength": 500 }
+        }
+      }
+    },
+    "expression": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000,
+      "description": "Expression in the rule language (see the config-engine README)."
+    },
+    "bands": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["when", "outcome"],
+        "properties": {
+          "when": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "description": "Expression in the rule language (see the config-engine README)."
+          },
+          "outcome": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$", "maxLength": 64 }
+        }
+      }
+    },
+    "otherwise": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "maxLength": 64,
+      "description": "Outcome when no band holds."
+    },
+    "outcomes": {
+      "type": "array",
+      "uniqueItems": true,
+      "minItems": 1,
+      "items": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$", "maxLength": 64 },
+      "description": "Every outcome the rule may produce. When given, guards and bands are checked against it."
+    },
+    "output": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type"],
+      "properties": {
+        "type": { "enum": ["number", "text", "boolean"] },
+        "unit": { "type": "string", "maxLength": 32 },
+        "precision": { "type": "integer", "minimum": 0, "maximum": 12 }
+      }
+    }
+  },
+  "oneOf": [
+    { "required": ["expression"], "not": { "anyOf": [{ "required": ["bands"] }, { "required": ["otherwise"] }] } },
+    { "required": ["bands", "otherwise"], "not": { "required": ["expression"] } }
+  ]
+}

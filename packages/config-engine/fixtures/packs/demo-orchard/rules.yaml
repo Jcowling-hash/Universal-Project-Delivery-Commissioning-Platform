@@ -1,0 +1,53 @@
+kind: Rule
+definitions:
+  - key: percent-deviation
+    label: Percentage deviation from target
+    inputs:
+      - { key: target, label: Target, type: number, required: false }
+      - { key: actual, label: Actual, type: number, required: false }
+    guards:
+      - { when: "not isSet(target) or not isSet(actual)", outcome: not_measured, message: Target or actual value missing }
+      - { when: "target == 0", outcome: not_measured, message: Target is zero }
+    expression: "(actual - target) / target * 100"
+    output: { type: number, unit: "%", precision: 2 }
+
+  - key: drip-flow-check
+    label: Drip flow check
+    basis: Fernhollow irrigation handbook, section 4 (fictional)
+    inputs:
+      - { key: target_flow, label: Target flow, type: number, unit: L/h, required: false }
+      - { key: measured_flow, label: Measured flow, type: number, unit: L/h, required: false, min: 0 }
+    parameters:
+      - { key: warn_limit, label: Warning limit, value: 5, unit: "%", override: decrease }
+      - { key: fail_limit, label: Failure limit, value: 10, unit: "%", override: decrease }
+    outcomes: [pass, warn, fail, not_measured]
+    guards:
+      - { when: "not isSet(target_flow) or not isSet(measured_flow)", outcome: not_measured }
+    let:
+      - { key: deviation, expression: "call('percent-deviation', target_flow, measured_flow)" }
+    bands:
+      - { when: "not isSet(deviation)", outcome: not_measured }
+      - { when: "abs(deviation) <= warn_limit", outcome: pass }
+      - { when: "abs(deviation) <= fail_limit", outcome: warn }
+    otherwise: fail
+
+  - key: season-water
+    label: Season water use
+    inputs:
+      - { key: emitters, label: Emitters, type: number, min: 1 }
+      - { key: flow_per_emitter, label: Flow per emitter, type: number, unit: L/h, min: 0 }
+      - { key: hours, label: Irrigation hours, type: number, min: 0 }
+    parameters:
+      - { key: losses, label: Distribution losses, value: 0.08, override: any }
+    expression: "emitters * flow_per_emitter * hours * (1 + losses) / 1000"
+    output: { type: number, unit: m3, precision: 1 }
+
+  - key: rows-complete
+    label: All rows planted
+    inputs:
+      - { key: planted, label: Rows planted, type: number, min: 0 }
+      - { key: planned, label: Rows planned, type: number, min: 1 }
+    outcomes: [complete, incomplete]
+    bands:
+      - { when: "planted >= planned", outcome: complete }
+    otherwise: incomplete

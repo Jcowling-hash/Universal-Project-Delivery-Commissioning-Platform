@@ -15,6 +15,27 @@ export {
   type MissingItem,
   type ApplicableRelationshipRule,
 } from './completeness.js';
+export {
+  parseExpression,
+  evaluateExpression,
+  references as expressionReferences,
+  ExpressionSyntaxError,
+  EvaluationError,
+  FUNCTIONS as EXPRESSION_FUNCTIONS,
+  isFunctionName,
+  type Value as RuleValue,
+  type Node as ExpressionNode,
+  type Scope as ExpressionScope,
+} from './rules/expression.js';
+export {
+  RuleSet,
+  RuleNotFoundError,
+  analyseRule,
+  ruleCallCycles,
+  type RuleResult,
+  type RuleStatus,
+  type EvaluateOptions,
+} from './rules/rules.js';
 export { UnitCatalogue, UnitError, type Quantity, type ResolvedUnit } from './units.js';
 export { getPath, canonicalJson } from './paths.js';
 export { ConfigPack, computeChecksum, type FlatTerm, type DefinitionEntry } from './pack.js';

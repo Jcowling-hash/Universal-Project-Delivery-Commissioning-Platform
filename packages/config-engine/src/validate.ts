@@ -5,6 +5,7 @@ import { NamingSyntaxError } from './naming/grammar.js';
 import { parseTemplate, tokensOf } from './naming/grammar.js';
 import type { AttributeDefinition, DefinitionKind, DocumentNodeDef, TaxonomyTerm } from './types.js';
 import { analyseWorkflow } from './workflow/machine.js';
+import { analyseRule, ruleCallCycles } from './rules/rules.js';
 
 /**
  * Semantic validation that JSON Schema cannot express: references between
@@ -360,6 +361,13 @@ export function crossValidate(pack: ConfigPack): ValidationIssue[] {
       });
     });
   }
+
+  // ---- Rule ------------------------------------------------------------------
+  const rules = new Map(pack.list('Rule').map((r) => [r.key, r]));
+  for (const r of rules.values()) {
+    for (const f of analyseRule(r, rules)) push(f.severity, f.code, f.message, 'Rule', r.key);
+  }
+  for (const key of ruleCallCycles(rules)) push('error', 'rule.cycle', 'Rule is part of a call cycle', 'Rule', key);
 
   return issues;
 }

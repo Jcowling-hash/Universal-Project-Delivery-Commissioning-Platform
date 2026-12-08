@@ -29,6 +29,7 @@ export const SCHEMA_FILES = {
   RelationshipType: 'relationship-type.schema.json',
   Role: 'role.schema.json',
   UnitSet: 'unit-set.schema.json',
+  Rule: 'rule.schema.json',
 } as const;
 
 /** Absolute directory holding the JSON Schema files (works from src/ and dist/). */
@@ -77,6 +78,7 @@ export function schemaValidators(): SchemaValidators {
       RelationshipType: get(SCHEMA_FILES.RelationshipType),
       Role: get(SCHEMA_FILES.Role),
       UnitSet: get(SCHEMA_FILES.UnitSet),
+      Rule: get(SCHEMA_FILES.Rule),
     },
   };
   return cached;

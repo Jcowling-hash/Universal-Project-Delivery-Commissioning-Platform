@@ -18,7 +18,8 @@
         "DocumentStructure",
         "RelationshipType",
         "Role",
-        "UnitSet"
+        "UnitSet",
+        "Rule"
       ]
     },
     "definitions": { "type": "array", "items": { "type": "object" } }

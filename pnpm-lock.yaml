@@ -150,6 +150,9 @@ importers:
 
   packages/provisioning:
     dependencies:
+      '@platform/config-engine':
+        specifier: workspace:*
+        version: link:../config-engine
       '@platform/core':
         specifier: workspace:*
         version: link:../core

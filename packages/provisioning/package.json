@@ -2,7 +2,7 @@
   "name": "@platform/provisioning",
   "version": "0.0.0",
   "private": true,
-  "description": "Builds and executes tenant workspace provisioning plans (SharePoint via Microsoft Graph) from configuration.",
+  "description": "Provisions tenant workspaces (SharePoint sites, libraries, folders, columns) from configured document structures via Microsoft Graph, and stores files there.",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -22,6 +22,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@platform/core": "workspace:*"
+    "@platform/core": "workspace:*",
+    "@platform/config-engine": "workspace:*"
   }
 }

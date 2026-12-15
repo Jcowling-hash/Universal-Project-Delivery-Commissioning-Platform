@@ -126,29 +126,62 @@ importers:
 
   packages/modules/assets:
     dependencies:
+      '@platform/config-engine':
+        specifier: workspace:*
+        version: link:../../config-engine
       '@platform/core':
         specifier: workspace:*
         version: link:../../core
+      '@platform/records':
+        specifier: workspace:*
+        version: link:../../records
 
   packages/modules/documents:
     dependencies:
+      '@platform/config-engine':
+        specifier: workspace:*
+        version: link:../../config-engine
       '@platform/core':
         specifier: workspace:*
         version: link:../../core
+      '@platform/records':
+        specifier: workspace:*
+        version: link:../../records
 
   packages/modules/inspections:
     dependencies:
+      '@platform/config-engine':
+        specifier: workspace:*
+        version: link:../../config-engine
       '@platform/core':
         specifier: workspace:*
         version: link:../../core
+      '@platform/records':
+        specifier: workspace:*
+        version: link:../../records
 
   packages/modules/systems:
     dependencies:
+      '@platform/config-engine':
+        specifier: workspace:*
+        version: link:../../config-engine
       '@platform/core':
         specifier: workspace:*
         version: link:../../core
+      '@platform/records':
+        specifier: workspace:*
+        version: link:../../records
 
   packages/provisioning:
+    dependencies:
+      '@platform/config-engine':
+        specifier: workspace:*
+        version: link:../config-engine
+      '@platform/core':
+        specifier: workspace:*
+        version: link:../core
+
+  packages/records:
     dependencies:
       '@platform/config-engine':
         specifier: workspace:*

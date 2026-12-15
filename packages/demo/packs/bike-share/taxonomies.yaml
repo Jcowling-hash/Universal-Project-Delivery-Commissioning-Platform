@@ -1,0 +1,8 @@
+kind: Taxonomy
+definitions:
+  - key: delivery-stream
+    label: Delivery stream
+    terms:
+      - { key: civil, label: Civil works, code: CIV }
+      - { key: install, label: Installation, code: INS }
+      - { key: software, label: Software, code: SFT }

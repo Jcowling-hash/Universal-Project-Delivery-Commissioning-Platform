@@ -124,6 +124,33 @@ importers:
 
   packages/db: {}
 
+  packages/demo:
+    dependencies:
+      '@platform/config-engine':
+        specifier: workspace:*
+        version: link:../config-engine
+      '@platform/core':
+        specifier: workspace:*
+        version: link:../core
+      '@platform/module-assets':
+        specifier: workspace:*
+        version: link:../modules/assets
+      '@platform/module-documents':
+        specifier: workspace:*
+        version: link:../modules/documents
+      '@platform/module-inspections':
+        specifier: workspace:*
+        version: link:../modules/inspections
+      '@platform/module-systems':
+        specifier: workspace:*
+        version: link:../modules/systems
+      '@platform/provisioning':
+        specifier: workspace:*
+        version: link:../provisioning
+      '@platform/records':
+        specifier: workspace:*
+        version: link:../records
+
   packages/modules/assets:
     dependencies:
       '@platform/config-engine':

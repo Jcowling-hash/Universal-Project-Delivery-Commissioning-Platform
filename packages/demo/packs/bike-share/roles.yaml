@@ -1,0 +1,10 @@
+kind: Role
+definitions:
+  - key: operations-lead
+    label: Operations lead
+    permissions: ["record:read", "record:write", "workflow:approve"]
+    scopes: [business, project]
+  - key: installer
+    label: Installer
+    permissions: ["record:read", "record:write"]
+    scopes: [project]

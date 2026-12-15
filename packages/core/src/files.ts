@@ -63,3 +63,12 @@ export class InMemoryFileStore implements FileStore {
     return stored;
   }
 }
+
+/** Routes each call to the store for the context's tenant (each tenant has its own directory and credentials). */
+export class TenantFileStore implements FileStore {
+  constructor(private readonly storeFor: (ctx: TenantContext) => FileStore | Promise<FileStore>) {}
+
+  async put(ctx: TenantContext, input: PutFileInput): Promise<StoredFile> {
+    return (await this.storeFor(ctx)).put(ctx, input);
+  }
+}

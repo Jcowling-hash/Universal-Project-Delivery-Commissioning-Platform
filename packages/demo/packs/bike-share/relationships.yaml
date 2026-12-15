@@ -1,0 +1,25 @@
+kind: RelationshipType
+definitions:
+  - key: located-at
+    label: is located at
+    inverseLabel: hosts
+    category: structural
+    maxTargets: one
+    rules:
+      - source: network-item
+        target: street-site
+        minTargets: 1
+        requiredWhen: [{ path: state, op: in, value: [installed, tested, accepted] }]
+  - key: member-of
+    label: is a member of
+    inverseLabel: groups
+    category: structural
+    acyclic: true
+    rules:
+      - { source: network-item, target: station-cluster }
+      - { source: station-cluster, target: station-cluster }
+  - key: certifies
+    label: certifies
+    inverseLabel: is certified by
+    rules:
+      - { source: test-certificate, target: network-item }

@@ -24,7 +24,7 @@ A document holds definitions of one kind. Files can be JSON or YAML and split ho
 | `Workflow` | State machines with role and condition guards. | `schemas/workflow.schema.json` |
 | `InspectionTemplate` | Checklists with typed responses and acceptance criteria. | `schemas/inspection-template.schema.json` |
 | `Register` | Tabular views: filter, columns, sort, grouping. | `schemas/register.schema.json` |
-| `DocumentStructure` | Library/folder/list trees with metadata columns, for site provisioning. | `schemas/document-structure.schema.json` |
+| `DocumentStructure` | Library/folder/list trees with metadata columns, plus optional `site` title/slug templates (engine 1.2), for workspace provisioning by `@platform/provisioning`. | `schemas/document-structure.schema.json` |
 | `RelationshipType` | Typed edges: readings both ways, category, cardinality, acyclicity, allowed type pairs, minimum targets for completeness. | `schemas/relationship-type.schema.json` |
 | `Role` | Permission bundles and the scopes they may be granted at. | `schemas/role.schema.json` |
 | `Rule` | Deterministic calculations and pass/warn/fail-style classifications with guards and project-adjustable parameters. | `schemas/rule.schema.json` |

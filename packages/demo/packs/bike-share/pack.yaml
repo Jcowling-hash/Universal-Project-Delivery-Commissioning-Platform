@@ -1,0 +1,12 @@
+# Synthetic demonstration pack. Fictional business, fictional domain.
+id: demo.harbourline-bikes
+version: 1.0.0
+name: Harbourline Bike Share (synthetic demo)
+description: >
+  A fictional bike share operator rolling out docking stations across a city.
+  Projects install stations and payment kiosks at street sites, group them into
+  clusters, run acceptance checks and file permits and certificates.
+engine: ">=1.2.0 <2.0.0"
+documents: [types.yaml, naming.yaml, workflows.yaml, documents.yaml, taxonomies.yaml, relationships.yaml, inspections.yaml, registers.yaml, roles.yaml]
+metadata:
+  synthetic: true

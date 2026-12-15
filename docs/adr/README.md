@@ -8,5 +8,7 @@ One file per decision, numbered, never rewritten after acceptance. To change a d
 | [0002](0002-generic-terms-enforcement.md) | Enforcing a business-neutral core | Proposed |
 | [0003](0003-monorepo-conventions.md) | Monorepo and tooling conventions | Proposed |
 | [0004](0004-completeness-and-system-of-record.md) | Completeness at state changes; database as system of record | Accepted |
+| [0005](0005-workspace-provisioning.md) | Workspace provisioning from document structures | Proposed |
+| [0006](0006-record-runtime-and-modules.md) | One record runtime under the functional modules | Proposed |
 
 Lines marked **[Assumed]** are working assumptions that need confirmation before they harden.

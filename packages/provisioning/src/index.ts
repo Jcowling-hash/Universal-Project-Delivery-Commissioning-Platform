@@ -1,3 +1,11 @@
 export * from "./blueprint.js";
+export * from "./from-config.js";
 export * from "./plan.js";
 export * from "./executor.js";
+export * from "./store.js";
+export * from "./service.js";
+export * from "./graph/client.js";
+export * from "./graph/auth.js";
+export * from "./graph/workspace.js";
+export * from "./graph/files.js";
+export { FakeGraph, type RecordedRequest } from "./testing/fake-graph.js";

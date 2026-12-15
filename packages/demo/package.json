@@ -1,0 +1,34 @@
+{
+  "name": "@platform/demo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Synthetic demonstration: two unrelated fictional businesses run end to end on the generic platform.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "development": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": ["dist", "packs"],
+  "bin": { "platform-demo": "./dist/cli.js" },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "demo": "node dist/cli.js"
+  },
+  "dependencies": {
+    "@platform/config-engine": "workspace:*",
+    "@platform/core": "workspace:*",
+    "@platform/module-assets": "workspace:*",
+    "@platform/module-documents": "workspace:*",
+    "@platform/module-inspections": "workspace:*",
+    "@platform/module-systems": "workspace:*",
+    "@platform/provisioning": "workspace:*",
+    "@platform/records": "workspace:*"
+  }
+}

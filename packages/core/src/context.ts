@@ -9,6 +9,8 @@ export interface TenantContext {
   readonly organisationId: OrganisationId;
   /** Opaque principal id from the identity provider. */
   readonly actorId: string;
+  /** Role keys the actor holds in the current scope, used by workflow role guards. */
+  readonly roles?: readonly string[];
   /** Config pack versions resolved for this tenant, keyed by pack name. */
   readonly configVersions: Readonly<Record<string, string>>;
 }

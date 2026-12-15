@@ -267,10 +267,23 @@ export interface DocumentNodeDef {
   children?: DocumentNodeDef[];
 }
 
+export interface DocumentSiteDef {
+  /** Site title template (naming grammar). */
+  title: string;
+  /** Site URL segment template; the rendered text is slugified. */
+  slug: string;
+  description?: string;
+  /** collaboration (default) or publishing. */
+  template?: 'collaboration' | 'publishing';
+  locale?: string;
+}
+
 export interface DocumentStructureDef {
   key: Key;
   label: string;
   description?: string;
+  /** How the workspace site is created when this structure is provisioned. */
+  site?: DocumentSiteDef;
   nodes: DocumentNodeDef[];
 }
 

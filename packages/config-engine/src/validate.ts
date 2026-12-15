@@ -303,6 +303,17 @@ export function crossValidate(pack: ConfigPack): ValidationIssue[] {
       });
     };
     walk(d.nodes, '/nodes');
+    if (d.site) {
+      for (const field of ['title', 'slug', 'description'] as const) {
+        const text = d.site[field];
+        if (text === undefined) continue;
+        try {
+          parseTemplate(text);
+        } catch (e) {
+          push('error', 'document_structure.site_template', (e as Error).message, 'DocumentStructure', d.key, `/site/${field}`);
+        }
+      }
+    }
   }
 
   // ---- RelationshipType ------------------------------------------------------

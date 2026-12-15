@@ -1,6 +1,6 @@
 {
   "name": "@platform/module-assets",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "description": "Generic assets module.",
   "type": "module",
@@ -22,6 +22,8 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@platform/core": "workspace:*"
+    "@platform/config-engine": "workspace:*",
+    "@platform/core": "workspace:*",
+    "@platform/records": "workspace:*"
   }
 }

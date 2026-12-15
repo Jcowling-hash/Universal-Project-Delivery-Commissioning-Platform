@@ -1,0 +1,16 @@
+kind: InspectionTemplate
+definitions:
+  - key: station-acceptance
+    label: Station acceptance check
+    workflow: check-lifecycle
+    sections:
+      - key: function
+        label: Function
+        items:
+          - { key: docks_release, prompt: Every dock locks and releases a bike, response: { type: pass_fail } }
+          - { key: display_on, prompt: Station display shows availability, response: { type: yes_no, expected: true } }
+      - key: fixing
+        label: Fixing
+        items:
+          - { key: anchor_torque, prompt: Lowest anchor bolt torque, response: { type: number, unit: Nm, min: 40, max: 60 } }
+          - { key: photo, prompt: Photo of the installed station, required: false, response: { type: photo } }

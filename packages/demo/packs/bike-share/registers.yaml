@@ -1,0 +1,30 @@
+kind: Register
+definitions:
+  - key: station-register
+    label: Station register
+    entityClass: asset
+    entityTypes: [network-item]
+    columns:
+      - { key: tag, label: Tag, source: reference }
+      - { key: type, label: Type, source: type }
+      - { key: docks, label: Docks, source: attributes.dock_count, dataType: integer }
+      - { key: state, label: Status, source: state }
+      - { key: check, label: Last check, source: inspection_outcome }
+    sort: [{ column: tag }]
+  - key: check-register
+    label: Check register
+    entityClass: inspection
+    columns:
+      - { key: ref, label: Reference, source: reference }
+      - { key: outcome, label: Outcome, source: outcome }
+      - { key: state, label: Status, source: state }
+    sort: [{ column: ref }]
+    groupBy: outcome
+  - key: document-register
+    label: Document register
+    entityClass: document
+    columns:
+      - { key: number, label: Number, source: reference }
+      - { key: title, label: Title, source: name }
+      - { key: revision, label: Revision, source: current_revision }
+    sort: [{ column: number }]

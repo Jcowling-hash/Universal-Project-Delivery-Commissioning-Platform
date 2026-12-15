@@ -1,0 +1,36 @@
+kind: NamingScheme
+definitions:
+  - key: rollout-ref
+    label: Rollout reference
+    template: "HB-{type.code}{seq:3}"
+  - key: site-ref
+    label: Street site reference
+    template: "{project.ref}-{type.code}{seq:2}"
+    tokens:
+      project.ref: { pattern: "HB-NR\\d{3}" }
+      type.code: { pattern: "[A-Z]{2,3}" }
+  - key: item-ref
+    label: Item tag
+    template: "{project.ref}-{type.code}-{seq:4}"
+    tokens:
+      project.ref: { pattern: "HB-NR\\d{3}" }
+      type.code: { pattern: "[A-Z]{2,3}" }
+    sequence: { scope: [project.ref, type.code] }
+  - key: cluster-ref
+    label: Cluster reference
+    template: "{project.ref}-{type.code}{seq:2}"
+    tokens:
+      project.ref: { pattern: "HB-NR\\d{3}" }
+      type.code: { pattern: "[A-Z]{2,3}" }
+  - key: check-ref
+    label: Check reference
+    template: "{target.ref}/{type.code}{seq:2}"
+    tokens:
+      target.ref: { pattern: "[A-Z0-9-]+" }
+      type.code: { pattern: "[A-Z]{3}" }
+  - key: document-ref
+    label: Document number
+    template: "{project.ref}-{type.code}-{seq:3}"
+    tokens:
+      project.ref: { pattern: "HB-NR\\d{3}" }
+      type.code: { pattern: "[A-Z]{2,3}" }

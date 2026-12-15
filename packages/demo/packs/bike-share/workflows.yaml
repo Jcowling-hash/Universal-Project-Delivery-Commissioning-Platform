@@ -1,0 +1,68 @@
+kind: Workflow
+definitions:
+  - key: rollout-lifecycle
+    label: Rollout lifecycle
+    initialState: planning
+    states:
+      - { key: planning, label: Planning, category: not_started }
+      - { key: building, label: Building, category: in_progress }
+      - { key: live, label: Live, category: complete, terminal: true }
+    transitions:
+      - { key: start-build, label: Start building, from: [planning], to: building, guards: [{ type: complete }] }
+      - key: go-live
+        label: Go live
+        from: [building]
+        to: live
+        guards:
+          - { type: role, anyOf: [operations-lead] }
+          - type: condition
+            condition: { path: record.open_items, op: equals, value: 0 }
+            message: Every item and check must be finished first
+
+  - key: item-lifecycle
+    label: Item lifecycle
+    initialState: planned
+    states:
+      - { key: planned, label: Planned, category: not_started }
+      - { key: installed, label: Installed, category: in_progress }
+      - { key: tested, label: Tested, category: in_progress }
+      - { key: accepted, label: Accepted, category: complete, terminal: true }
+      - { key: cancelled, label: Cancelled, category: cancelled, terminal: true }
+    transitions:
+      - { key: install, label: Mark installed, from: [planned], to: installed, guards: [{ type: complete }] }
+      - key: pass-test
+        label: Record test passed
+        from: [installed]
+        to: tested
+        guards:
+          - { type: complete }
+          - type: condition
+            condition: { path: record.inspection_outcome, op: equals, value: pass }
+            message: A reviewed, passing acceptance check is required
+      - key: accept
+        label: Accept
+        from: [tested]
+        to: accepted
+        guards:
+          - { type: role, anyOf: [operations-lead] }
+          - { type: distinctActor, path: record.attributes.installed_by, message: The installer cannot accept their own work }
+      - { key: cancel, label: Cancel, from: "*", to: cancelled, requiresComment: true }
+
+  - key: check-lifecycle
+    label: Check lifecycle
+    initialState: draft
+    states:
+      - { key: draft, label: Draft, category: in_progress }
+      - { key: submitted, label: Submitted, category: in_progress }
+      - { key: reviewed, label: Reviewed, category: complete, terminal: true }
+    transitions:
+      - key: submit
+        label: Submit
+        from: [draft]
+        to: submitted
+        guards:
+          - type: condition
+            condition: { path: record.outcome, op: in, value: [pass, fail] }
+            message: Every required item must be answered
+      - { key: return, label: Return, from: [submitted], to: draft, requiresComment: true }
+      - { key: review, label: Mark reviewed, from: [submitted], to: reviewed, guards: [{ type: role, anyOf: [operations-lead] }] }

@@ -1,0 +1,20 @@
+kind: DocumentStructure
+definitions:
+  - key: rollout-docs
+    label: Rollout documents
+    site:
+      title: "{project.ref} {project.name}"
+      slug: "{project.ref}"
+      description: "Documents for rollout {project.ref}"
+    nodes:
+      - key: records
+        label: "{project.ref} Records"
+        type: library
+        metadata:
+          - { key: issuer, label: Issued by, dataType: text }
+          - { key: permit_expiry, label: Permit expiry, dataType: date }
+          - { key: revision, label: Revision, dataType: text }
+        children:
+          - { key: permits, label: Permits, type: folder }
+          - { key: certificates, label: Certificates, type: folder }
+      - { key: drawings, label: Drawings, type: library }

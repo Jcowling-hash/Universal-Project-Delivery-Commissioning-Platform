@@ -1,0 +1,104 @@
+kind: EntityType
+definitions:
+  - key: network-rollout
+    label: Network rollout
+    entityClass: project
+    code: NR
+    naming: rollout-ref
+    workflow: rollout-lifecycle
+    documentStructure: rollout-docs
+    registers: [station-register, check-register, document-register]
+    allowedChildren: [street-site, network-item, station-cluster, station-check, rollout-document]
+    attributes:
+      - { key: city_area, label: City area, dataType: text, isRequired: true }
+      - { key: launch_date, label: Launch date, dataType: date }
+
+  - key: street-site
+    label: Street site
+    entityClass: location
+    code: SS
+    naming: site-ref
+    attributes:
+      - { key: street, label: Street, dataType: text, isRequired: true }
+      - { key: footpath_width, label: Footpath width, dataType: quantity, units: [m], validation: { min: 0 } }
+
+  - key: network-item
+    label: Network item
+    entityClass: asset
+    abstract: true
+    naming: item-ref
+    workflow: item-lifecycle
+    attributes:
+      - key: installed_on
+        label: Installed on
+        dataType: date
+        requiredWhen: [{ path: state, op: in, value: [installed, tested, accepted] }]
+      - { key: installed_by, label: Installed by, dataType: text }
+
+  - key: docking-station
+    label: Docking station
+    entityClass: asset
+    parent: network-item
+    code: DS
+    aliases: [Dock, Station]
+    classifications: { delivery-stream: install }
+    inspections: [station-acceptance]
+    attributes:
+      - { key: dock_count, label: Docks, dataType: integer, isRequired: true, validation: { min: 4, max: 60 } }
+      - key: power_source
+        label: Power source
+        dataType: option
+        optionSet:
+          - { value: grid, label: Grid }
+          - { value: battery, label: Battery }
+        requiredWhen: [{ path: state, op: in, value: [tested, accepted] }]
+
+  - key: payment-kiosk
+    label: Payment kiosk
+    entityClass: asset
+    parent: network-item
+    code: PK
+    aliases: [Kiosk]
+    classifications: { delivery-stream: software }
+    attributes:
+      - { key: kiosk_model, label: Kiosk model, dataType: text, isRequired: true }
+
+  - key: station-cluster
+    label: Station cluster
+    entityClass: system
+    code: CL
+    naming: cluster-ref
+
+  - key: station-check
+    label: Station check
+    entityClass: inspection
+    code: CHK
+    naming: check-ref
+    workflow: check-lifecycle
+    attributes:
+      - { key: template, label: Template, dataType: text, isRequired: true }
+      - { key: target, label: Checked item, dataType: reference, referenceTo: asset, isRequired: true }
+
+  - key: rollout-document
+    label: Rollout document
+    entityClass: document
+    abstract: true
+    naming: document-ref
+    attributes:
+      - { key: issuer, label: Issued by, dataType: text }
+
+  - key: street-permit
+    label: Street permit
+    entityClass: document
+    parent: rollout-document
+    code: PMT
+    properties: { document-location: records/permits }
+    attributes:
+      - { key: permit_expiry, label: Permit expiry, dataType: date, isRequired: true }
+
+  - key: test-certificate
+    label: Test certificate
+    entityClass: document
+    parent: rollout-document
+    code: CRT
+    properties: { document-location: records/certificates }
